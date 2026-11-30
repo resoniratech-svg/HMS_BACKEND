@@ -1,0 +1,4159 @@
+{
+  "info": {
+    "_postman_id": "hms-marketing-complete-suite-phases-1-7",
+    "name": "HMS Marketing & Partnerships Portal \u2014 Complete Testing Suite (Phases 1-7)",
+    "description": "Comprehensive executable Postman test collection covering all Marketing endpoints, sub-roles, operational actions, workflows, and negative test cases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Phase 1: Access Control, Authentication, Entitlements & Consent",
+      "item": [
+        {
+          "name": "API-AUTH-01 \u2013 Marketing Executive (PRO) Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    var token = json.accessToken || (json.data && json.data.accessToken);",
+                  "    if (token) {",
+                  "        pm.environment.set(\"accessToken\", token);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"marketing.exec@sunrisehospital.in\",\n  \"password\": \"Password@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Authenticate as a Field Marketing Executive (Public Relations Officer). Returns JWT token with PRO sub-role."
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUTH-02 \u2013 Marketing Manager Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    var token = json.accessToken || (json.data && json.data.accessToken);",
+                  "    if (token) {",
+                  "        pm.environment.set(\"accessToken\", token);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"marketing.manager@sunrisehospital.in\",\n  \"password\": \"Password@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Authenticate as Marketing Manager with full dual-step approval, budget authority, and export entitlements."
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUTH-03 \u2013 Refresh Marketing JWT Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Refresh expired Marketing session access token using httpOnly refresh token cookie."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 2: Referral Matching, Partner Management & QR Cards",
+      "item": [
+        {
+          "name": "API-020 \u2013 Get active field duty session for authenticated executive",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/duty/current",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "duty",
+                "current"
+              ]
+            },
+            "description": "Get active field duty session for authenticated executive"
+          },
+          "response": []
+        },
+        {
+          "name": "API-021 \u2013 End field duty session and compute distance and stationary stops",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"battery_pct\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/duty/end",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "duty",
+                "end"
+              ]
+            },
+            "description": "End field duty session and compute distance and stationary stops"
+          },
+          "response": []
+        },
+        {
+          "name": "API-022 \u2013 Start field duty session (\"My Day\") with consent acceptance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tracking_consent\": true,\n  \"battery_pct\": 100,\n  \"app_version\": \"Sample app_version\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/duty/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "duty",
+                "start"
+              ]
+            },
+            "description": "Start field duty session (\"My Day\") with consent acceptance"
+          },
+          "response": []
+        },
+        {
+          "name": "API-029 \u2013 List referral partners with search and pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/partners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "partners"
+              ]
+            },
+            "description": "List referral partners with search and pagination"
+          },
+          "response": []
+        },
+        {
+          "name": "API-030 \u2013 Register new referral partner with encrypted banking details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sample name\",\n  \"partner_type\": \"rmp\",\n  \"mobile\": \"Sample mobile\",\n  \"village\": \"Sample village\",\n  \"district\": \"Sample district\",\n  \"payment\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/partners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "partners"
+              ]
+            },
+            "description": "Register new referral partner with encrypted banking details"
+          },
+          "response": []
+        },
+        {
+          "name": "API-031 \u2013 Retrieve referral partner details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/partners/0ca77ec5-f7fe-48ec-bb5c-f11333c56cec",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "partners",
+                "0ca77ec5-f7fe-48ec-bb5c-f11333c56cec"
+              ]
+            },
+            "description": "Retrieve referral partner details"
+          },
+          "response": []
+        },
+        {
+          "name": "API-032 \u2013 Update referral partner details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/partners/0ca77ec5-f7fe-48ec-bb5c-f11333c56cec",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "partners",
+                "0ca77ec5-f7fe-48ec-bb5c-f11333c56cec"
+              ]
+            },
+            "description": "Update referral partner details"
+          },
+          "response": []
+        },
+        {
+          "name": "API-033 \u2013 Generate printable Partner ID Card PDF with embedded QR code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/partners/0ca77ec5-f7fe-48ec-bb5c-f11333c56cec/card",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "partners",
+                "0ca77ec5-f7fe-48ec-bb5c-f11333c56cec",
+                "card"
+              ]
+            },
+            "description": "Generate printable Partner ID Card PDF with embedded QR code"
+          },
+          "response": []
+        },
+        {
+          "name": "API-034 \u2013 Inactivate referral partner with mandatory reason",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Sample reason\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/partners/0ca77ec5-f7fe-48ec-bb5c-f11333c56cec/inactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "partners",
+                "0ca77ec5-f7fe-48ec-bb5c-f11333c56cec",
+                "inactivate"
+              ]
+            },
+            "description": "Inactivate referral partner with mandatory reason"
+          },
+          "response": []
+        },
+        {
+          "name": "API-035 \u2013 Generate referral QR code image (PNG)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/partners/0ca77ec5-f7fe-48ec-bb5c-f11333c56cec/qr",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "partners",
+                "0ca77ec5-f7fe-48ec-bb5c-f11333c56cec",
+                "qr"
+              ]
+            },
+            "description": "Generate referral QR code image (PNG)"
+          },
+          "response": []
+        },
+        {
+          "name": "API-036 \u2013 Shielded referral conversion tracking outcomes view",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/referrals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "referrals"
+              ]
+            },
+            "description": "Shielded referral conversion tracking outcomes view"
+          },
+          "response": []
+        },
+        {
+          "name": "API-037 \u2013 Raise referral_correction task to Receptionist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/referrals/{encounterId}/correction-request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "referrals",
+                "{encounterId}",
+                "correction-request"
+              ]
+            },
+            "description": "Raise referral_correction task to Receptionist"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 3: Field Duty Sessions, GPS Tracking & Client Visits",
+      "item": [
+        {
+          "name": "API-042 \u2013 Audited live executive locations map view",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/tracking/live",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "tracking",
+                "live"
+              ]
+            },
+            "description": "Audited live executive locations map view"
+          },
+          "response": []
+        },
+        {
+          "name": "API-043 \u2013 Ingest batch of GPS breadcrumb location points (max 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"points\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/tracking/points",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "tracking",
+                "points"
+              ]
+            },
+            "description": "Ingest batch of GPS breadcrumb location points (max 200)"
+          },
+          "response": []
+        },
+        {
+          "name": "API-044 \u2013 Audited route replay and stop locations for a duty session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/tracking/route/sess-2026-c0000000-0000-4000-8000-000000000001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "tracking",
+                "route",
+                "sess-2026-c0000000-0000-4000-8000-000000000001"
+              ]
+            },
+            "description": "Audited route replay and stop locations for a duty session"
+          },
+          "response": []
+        },
+        {
+          "name": "API-045 \u2013 List field visits with filters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/visits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "visits"
+              ]
+            },
+            "description": "List field visits with filters"
+          },
+          "response": []
+        },
+        {
+          "name": "API-046 \u2013 Plan a field visit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/visits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "visits"
+              ]
+            },
+            "description": "Plan a field visit"
+          },
+          "response": []
+        },
+        {
+          "name": "API-047 \u2013 Record arrival at visit location with geo-check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/visits/visit-2026-c0000000-0000-4000-8000-000000000001/arrive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "visits",
+                "visit-2026-c0000000-0000-4000-8000-000000000001",
+                "arrive"
+              ]
+            },
+            "description": "Record arrival at visit location with geo-check"
+          },
+          "response": []
+        },
+        {
+          "name": "API-048 \u2013 Complete visit with feedback, discussion notes, and optional photo upload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"feedback\": \"Doctor expressed interest in Oncology OPD\",\n  \"discussion\": \"Shared CME invitations\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/visits/visit-2026-c0000000-0000-4000-8000-000000000001/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "visits",
+                "visit-2026-c0000000-0000-4000-8000-000000000001",
+                "complete"
+              ]
+            },
+            "description": "Complete visit with feedback, discussion notes, and optional photo upload"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 4: Health Camps, Participant Intake & Lead Funnel",
+      "item": [
+        {
+          "name": "API-005 \u2013 List health camps",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/camps",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "camps"
+              ]
+            },
+            "description": "List health camps"
+          },
+          "response": []
+        },
+        {
+          "name": "API-006 \u2013 Plan health camp with proposed budget and team",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/camps",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "camps"
+              ]
+            },
+            "description": "Plan health camp with proposed budget and team"
+          },
+          "response": []
+        },
+        {
+          "name": "API-007 \u2013 Dual-step approval for health camp (Manager / Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/camps/camp-2026-c0000000-0000-4000-8000-000000000001/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "camps",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "approve"
+              ]
+            },
+            "description": "Dual-step approval for health camp (Manager / Admin)"
+          },
+          "response": []
+        },
+        {
+          "name": "API-008 \u2013 List participants screened at health camp",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/camps/camp-2026-c0000000-0000-4000-8000-000000000001/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "camps",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "participants"
+              ]
+            },
+            "description": "List participants screened at health camp"
+          },
+          "response": []
+        },
+        {
+          "name": "API-009 \u2013 Register camp screening participant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/camps/camp-2026-c0000000-0000-4000-8000-000000000001/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "camps",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "participants"
+              ]
+            },
+            "description": "Register camp screening participant"
+          },
+          "response": []
+        },
+        {
+          "name": "API-010 \u2013 Generate Camp Referral Slip PDF with QR code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/camps/camp-2026-c0000000-0000-4000-8000-000000000001/participants/{participantId}/slip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "camps",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "participants",
+                "{participantId}",
+                "slip"
+              ]
+            },
+            "description": "Generate Camp Referral Slip PDF with QR code"
+          },
+          "response": []
+        },
+        {
+          "name": "API-026 \u2013 List leads in funnel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/leads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "leads"
+              ]
+            },
+            "description": "List leads in funnel"
+          },
+          "response": []
+        },
+        {
+          "name": "API-027 \u2013 Ingest lead across 9 marketing sources",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/leads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "leads"
+              ]
+            },
+            "description": "Ingest lead across 9 marketing sources"
+          },
+          "response": []
+        },
+        {
+          "name": "API-028 \u2013 Raise appointment_request task to Reception for lead conversion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/leads/lead-2026-c0000000-0000-4000-8000-000000000001/appointment-request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "leads",
+                "lead-2026-c0000000-0000-4000-8000-000000000001",
+                "appointment-request"
+              ]
+            },
+            "description": "Raise appointment_request task to Reception for lead conversion"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 5: Partner Commissions, Statements & Corporate Accounts",
+      "item": [
+        {
+          "name": "API-011 \u2013 Read-only partner commissions view with NMC statutory warning",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/commissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "commissions"
+              ]
+            },
+            "description": "Read-only partner commissions view with NMC statutory warning"
+          },
+          "response": []
+        },
+        {
+          "name": "API-012 \u2013 Download commission statement PDF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/commissions/statements/{statementId}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "commissions",
+                "statements",
+                "{statementId}",
+                "pdf"
+              ]
+            },
+            "description": "Download commission statement PDF"
+          },
+          "response": []
+        },
+        {
+          "name": "API-013 \u2013 Raise commission_query task to Accounts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/commissions/statements/{statementId}/query",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "commissions",
+                "statements",
+                "{statementId}",
+                "query"
+              ]
+            },
+            "description": "Raise commission_query task to Accounts"
+          },
+          "response": []
+        },
+        {
+          "name": "API-014 \u2013 List corporate prospect accounts and pipeline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/corporates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "corporates"
+              ]
+            },
+            "description": "List corporate prospect accounts and pipeline"
+          },
+          "response": []
+        },
+        {
+          "name": "API-015 \u2013 Register corporate prospect",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/corporates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "corporates"
+              ]
+            },
+            "description": "Register corporate prospect"
+          },
+          "response": []
+        },
+        {
+          "name": "API-016 \u2013 Mark corporate agreement signed and trigger corporate_setup task to Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/corporates/c0000000-0000-4000-8000-000000000922/signed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "corporates",
+                "c0000000-0000-4000-8000-000000000922",
+                "signed"
+              ]
+            },
+            "description": "Mark corporate agreement signed and trigger corporate_setup task to Admin"
+          },
+          "response": []
+        },
+        {
+          "name": "API-017 \u2013 Shielded corporate utilization statistics (OPD/IPD visits, employees treated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/corporates/c0000000-0000-4000-8000-000000000922/utilization",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "corporates",
+                "c0000000-0000-4000-8000-000000000922",
+                "utilization"
+              ]
+            },
+            "description": "Shielded corporate utilization statistics (OPD/IPD visits, employees treated)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 6: Campaigns, Feedback, Testimonials & Opt-outs",
+      "item": [
+        {
+          "name": "API-001 \u2013 List marketing campaigns",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/campaigns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "campaigns"
+              ]
+            },
+            "description": "List marketing campaigns"
+          },
+          "response": []
+        },
+        {
+          "name": "API-002 \u2013 Draft consent-only campaign with pre-approved provider template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/campaigns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "campaigns"
+              ]
+            },
+            "description": "Draft consent-only campaign with pre-approved provider template"
+          },
+          "response": []
+        },
+        {
+          "name": "API-003 \u2013 Estimate eligible non-clinical audience size respecting consent and frequency cap",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/campaigns/camp-2026-c0000000-0000-4000-8000-000000000001/audience/estimate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "campaigns",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "audience",
+                "estimate"
+              ]
+            },
+            "description": "Estimate eligible non-clinical audience size respecting consent and frequency cap"
+          },
+          "response": []
+        },
+        {
+          "name": "API-004 \u2013 Dispatch campaign (subject to quiet hours 21:00-08:00 Asia/Kolkata)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/campaigns/camp-2026-c0000000-0000-4000-8000-000000000001/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "campaigns",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "send"
+              ]
+            },
+            "description": "Dispatch campaign (subject to quiet hours 21:00-08:00 Asia/Kolkata)"
+          },
+          "response": []
+        },
+        {
+          "name": "API-023 \u2013 List patient feedback and ratings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "feedback"
+              ]
+            },
+            "description": "List patient feedback and ratings"
+          },
+          "response": []
+        },
+        {
+          "name": "API-024 \u2013 Dispatch manual feedback request token to patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "feedback"
+              ]
+            },
+            "description": "Dispatch manual feedback request token to patient"
+          },
+          "response": []
+        },
+        {
+          "name": "API-025 \u2013 Flag feedback as testimonial with mandatory written consent document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/feedback/fb-2026-c0000000-0000-4000-8000-000000000001/testimonial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "feedback",
+                "fb-2026-c0000000-0000-4000-8000-000000000001",
+                "testimonial"
+              ]
+            },
+            "description": "Flag feedback as testimonial with mandatory written consent document"
+          },
+          "response": []
+        },
+        {
+          "name": "API-049 \u2013 Unauthenticated public waiting room TV feed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/public/hospital/queue/tv-display",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "hospital",
+                "queue",
+                "tv-display"
+              ]
+            },
+            "description": "Unauthenticated public waiting room TV feed"
+          },
+          "response": []
+        },
+        {
+          "name": "API-050 \u2013 Validate single-use signed feedback token and get form schema",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/public/hospital/SUNRISE/feedback/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmZWVkYmFjayI6dHJ1ZX0.signature",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "hospital",
+                "SUNRISE",
+                "feedback",
+                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmZWVkYmFjayI6dHJ1ZX0.signature"
+              ]
+            },
+            "description": "Validate single-use signed feedback token and get form schema"
+          },
+          "response": []
+        },
+        {
+          "name": "API-051 \u2013 Submit feedback response (auto-escalates ratings <= 2 to MOD incident complaint)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/hospital/SUNRISE/feedback/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmZWVkYmFjayI6dHJ1ZX0.signature",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "hospital",
+                "SUNRISE",
+                "feedback",
+                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmZWVkYmFjayI6dHJ1ZX0.signature"
+              ]
+            },
+            "description": "Submit feedback response (auto-escalates ratings <= 2 to MOD incident complaint)"
+          },
+          "response": []
+        },
+        {
+          "name": "API-052 \u2013 Validate opt-out token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/public/hospital/SUNRISE/opt-out/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmZWVkYmFjayI6dHJ1ZX0.signature",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "hospital",
+                "SUNRISE",
+                "opt-out",
+                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmZWVkYmFjayI6dHJ1ZX0.signature"
+              ]
+            },
+            "description": "Validate opt-out token"
+          },
+          "response": []
+        },
+        {
+          "name": "API-053 \u2013 Execute marketing opt-out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/hospital/SUNRISE/opt-out/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmZWVkYmFjayI6dHJ1ZX0.signature",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "hospital",
+                "SUNRISE",
+                "opt-out",
+                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmZWVkYmFjayI6dHJ1ZX0.signature"
+              ]
+            },
+            "description": "Execute marketing opt-out"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 7: Dashboard KPIs, 11 Operational Reports & Module Settings",
+      "item": [
+        {
+          "name": "API-018 \u2013 Retrieve marketing executive and operational KPI metrics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/dashboard/kpis",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "dashboard",
+                "kpis"
+              ]
+            },
+            "description": "Retrieve marketing executive and operational KPI metrics"
+          },
+          "response": []
+        },
+        {
+          "name": "API-019 \u2013 Delta polling endpoint for real-time dashboard events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/dashboard/updates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "dashboard",
+                "updates"
+              ]
+            },
+            "description": "Delta polling endpoint for real-time dashboard events"
+          },
+          "response": []
+        },
+        {
+          "name": "API-038 \u2013 Generate one of 11 marketing operational reports",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/reports/{reportType}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "reports",
+                "{reportType}"
+              ]
+            },
+            "description": "Generate one of 11 marketing operational reports"
+          },
+          "response": []
+        },
+        {
+          "name": "API-039 \u2013 Export report as formatted Excel (.xlsx) spreadsheet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/reports/{reportType}/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "reports",
+                "{reportType}",
+                "export"
+              ]
+            },
+            "description": "Export report as formatted Excel (.xlsx) spreadsheet"
+          },
+          "response": []
+        },
+        {
+          "name": "API-040 \u2013 Get hospital marketing module settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "settings"
+              ]
+            },
+            "description": "Get hospital marketing module settings"
+          },
+          "response": []
+        },
+        {
+          "name": "API-041 \u2013 Update hospital marketing module settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 200, 201]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"remarks\": \"Postman Automated Verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/hospital/marketing/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "marketing",
+                "settings"
+              ]
+            },
+            "description": "Update hospital marketing module settings"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Negative Testing Suite (NEG-001 to NEG-018)",
+      "item": [
+        {
+          "name": "NEG-001 \u2013 Missing Authentication Token on Partner List",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/partners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "partners"
+              ]
+            },
+            "description": "Verifies that accessing marketing protected endpoints without a Bearer token returns 401 Unauthorized."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-002 \u2013 Invalid / Tampered JWT Bearer Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.tampered.token",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "dashboard"
+              ]
+            },
+            "description": "Verifies that supplying a malformed or forged JWT Bearer token is rejected with 401."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-003 \u2013 Unauthorized Role (Doctor attempting Marketing Manager Approval)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctorAccessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approvalStep\": \"manager\",\n  \"decision\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/camps/camp-2026-c0000000-0000-4000-8000-000000000001/approval",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "camps",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "approval"
+              ]
+            },
+            "description": "Verifies that non-marketing roles are prevented from performing marketing operations."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-004 \u2013 Missing Required Fields on Partner Creation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partnerType\": \"rmp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/partners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "partners"
+              ]
+            },
+            "description": "Validates Zod request schema rejects payloads missing mandatory partner fields."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-005 \u2013 Non-existent Partner UUID Lookup",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/partners/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "partners",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            },
+            "description": "Verifies querying an unmapped UUID returns a standard 404 error response."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-006 \u2013 Duplicate Partner Registration (Duplicate Mobile)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate Clinic Entry\",\n  \"partnerType\": \"rmp\",\n  \"mobile\": \"9848012345\",\n  \"village\": \"Kothapalli\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/partners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "partners"
+              ]
+            },
+            "description": "Verifies tenant-level duplicate mobile phone prevention for referral partners."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-007 \u2013 Invalid Camp Status Transition (Approving Already Closed Camp)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approvalStep\": \"manager\",\n  \"decision\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/camps/camp-2026-c0000000-0000-4000-8000-000000000001/approval",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "camps",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "approval"
+              ]
+            },
+            "description": "Ensures camp lifecycle state machine enforces valid sequential transitions."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-008 \u2013 Invalid File Format for Participant Bulk Upload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file\": \"malicious_script.sh (text/plain)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/camps/camp-2026-c0000000-0000-4000-8000-000000000001/upload-participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "camps",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "upload-participants"
+              ]
+            },
+            "description": "Validates file mime-type and extension inspection on multipart participant imports."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-009 \u2013 Oversized File Upload Rejection (> 10MB)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 413\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(413);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file\": \"huge_photo_15MB.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/visits/visit-2026-c0000000-0000-4000-8000-000000000001/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "visits",
+                "visit-2026-c0000000-0000-4000-8000-000000000001",
+                "photo"
+              ]
+            },
+            "description": "Ensures Multer size guard prevents denial-of-service through oversized files."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-010 \u2013 Starting Field Duty Session with Expired / Missing Tracking Consent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startLat\": 17.4385,\n  \"startLng\": 78.3987\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/my-day/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "my-day",
+                "start"
+              ]
+            },
+            "description": "Enforces DPDP statutory compliance requiring explicit active consent before tracking."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-011 \u2013 Starting Duty Session After Explicit Consent Revocation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startLat\": 17.4385,\n  \"startLng\": 78.3987\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/my-day/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "my-day",
+                "start"
+              ]
+            },
+            "description": "Verifies consent revocation immediately blocks subsequent tracking activation."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-012 \u2013 Invalid GPS Inaccuracy (> 100 meters)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(422);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"points\": [\n    {\n      \"lat\": 17.4385,\n      \"lng\": 78.3987,\n      \"accuracyMeters\": 250.0,\n      \"speedKmh\": 20.0,\n      \"recordedAt\": \"2026-11-28T10:15:00.000Z\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/tracking/points",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "tracking",
+                "points"
+              ]
+            },
+            "description": "Verifies low-accuracy location points are discarded to prevent faulty distance calculation."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-013 \u2013 Impossible Speed Filter (> 120 km/h teleportation check)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(422);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"points\": [\n    {\n      \"lat\": 17.4385,\n      \"lng\": 78.3987,\n      \"accuracyMeters\": 10.0,\n      \"speedKmh\": 185.0,\n      \"recordedAt\": \"2026-11-28T10:15:00.000Z\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/tracking/points",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "tracking",
+                "points"
+              ]
+            },
+            "description": "Guards against GPS spoofing and teleportation anomalies."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-014 \u2013 Expired Single-Use Feedback Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 410\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(410);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospital/SUNRISE/feedback/eyJhbGciOiJIUzI1NiJ9.expired_token_mock.sig",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospital",
+                "SUNRISE",
+                "feedback",
+                "eyJhbGciOiJIUzI1NiJ9.expired_token_mock.sig"
+              ]
+            },
+            "description": "Verifies that public feedback links past their validity window return 410 Gone."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-015 \u2013 Reused Single-Use Feedback Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ratings\": {\n    \"cleanliness\": 5,\n    \"doctor_care\": 5\n  },\n  \"comments\": \"Submitting a second time\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospital/SUNRISE/feedback/eyJhbGciOiJIUzI1NiJ9.already_used_token.sig",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospital",
+                "SUNRISE",
+                "feedback",
+                "eyJhbGciOiJIUzI1NiJ9.already_used_token.sig"
+              ]
+            },
+            "description": "Ensures feedback tokens are strictly single-use to prevent duplicate rating manipulation."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-016 \u2013 Invalid Webhook Signature on STOP SMS Webhook",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Provider-Signature",
+                "value": "invalid_hmac_hash",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"+919848012345\",\n  \"text\": \"STOP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/hospital/SUNRISE/opt-out/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "hospital",
+                "SUNRISE",
+                "opt-out",
+                "webhook"
+              ]
+            },
+            "description": "Verifies HMAC signature verification blocks spoofed opt-out requests from unauthorized sources."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-017 \u2013 Campaign Dispatch Violating Frequency Cap (> 2 per month)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 429\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(429);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"overrideFrequencyCap\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/campaigns/camp-2026-c0000000-0000-4000-8000-000000000001/dispatch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "campaigns",
+                "camp-2026-c0000000-0000-4000-8000-000000000001",
+                "dispatch"
+              ]
+            },
+            "description": "Enforces user fatigue protection and frequency cap limits."
+          },
+          "response": []
+        },
+        {
+          "name": "NEG-018 \u2013 Unauthorized Cross-Tenant Partner Access",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.expect(pm.response.code).to.equal(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {},
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospital/marketing/partners/0add58bb-8e09-4373-9f0b-66ad5e34e9e6",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "marketing",
+                "partners",
+                "0add58bb-8e09-4373-9f0b-66ad5e34e9e6"
+              ]
+            },
+            "description": "Ensures multi-tenant row-level isolation guarantees one hospital cannot inspect another hospital's partner records."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

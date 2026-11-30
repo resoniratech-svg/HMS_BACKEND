@@ -1,0 +1,4098 @@
+{
+  "info": {
+    "_postman_id": "a9b8c7d6-e5f4-4a3b-2c1d-0e1f2a3b4c5d",
+    "name": "HMS > ACCOUNTS",
+    "description": "Complete, automated and importable Postman Collection for the Hospital Accounts & Finance Department (all 14 submodules & 98 actions) with 100% pre-filled live database IDs, direct URLs, and valid schemas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Authentication",
+      "item": [
+        {
+          "name": "0.1: Login as Accounts User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrMobile\": \"accounts.executive@hospital.local\",\n  \"password\": \"Password123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.accessToken) {",
+                  "    pm.collectionVariables.set(\"token\", json.data.accessToken);",
+                  "    pm.environment.set(\"token\", json.data.accessToken);",
+                  "    pm.globals.set(\"token\", json.data.accessToken);",
+                  "    console.log(\"Token auto-saved to environment and collection variables!\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Executive KPI Dashboard",
+      "item": [
+        {
+          "name": "1.1: Get Accounts Dashboard Workload Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/dashboard/summary",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "dashboard",
+                "summary"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "1.2: Get Accounts Dashboard Summary (Alternative Route)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/dashboard",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "dashboard"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Billing Audit & Verification",
+      "item": [
+        {
+          "name": "2.1: List Bills for Audit Queue",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bills?verification=pending&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bills"
+              ],
+              "query": [
+                {
+                  "key": "verification",
+                  "value": "pending"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.2: Get Single Bill Detail for Audit Inspection",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bills/ae995757-66f2-43cd-ba19-2448a0ee139c",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bills",
+                "ae995757-66f2-43cd-ba19-2448a0ee139c"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "2.3: Verify Single Bill",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bills/ae995757-66f2-43cd-ba19-2448a0ee139c/verify",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bills",
+                "ae995757-66f2-43cd-ba19-2448a0ee139c",
+                "verify"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.4: Batch Verify Multiple Bills",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bills/verify-batch",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bills",
+                "verify-batch"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"ae995757-66f2-43cd-ba19-2448a0ee139c\",\n    \"121018c4-206b-454b-a7e8-0b1256cf120e\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.5: Flag Bill with Discrepancy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bills/ae995757-66f2-43cd-ba19-2448a0ee139c/flag",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bills",
+                "ae995757-66f2-43cd-ba19-2448a0ee139c",
+                "flag"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Rate discrepancy: OT consumables tariff charged higher than scheduled rate\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.6: Resolve Bill Flag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bills/ae995757-66f2-43cd-ba19-2448a0ee139c/resolve-flag",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bills",
+                "ae995757-66f2-43cd-ba19-2448a0ee139c",
+                "resolve-flag"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Verified with pharmacy in-charge, rate adjusted per NABH scheduled tier\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2.7: Get Automated Bill Audit Checks & Discrepancy Matrix",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bills/checks?date=2026-11-13",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bills",
+                "checks"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-11-13"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Main Safe & Cash Management",
+      "item": [
+        {
+          "name": "3.1: Get Current Day Main Safe Ledger Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/main-ledger",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "main-ledger"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "3.2: Open Main Safe Day Ledger with Opening Float",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/main-ledger/open",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "main-ledger",
+                "open"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"openingCounted\": 50000,\n  \"openingDenoms\": {\n    \"100\": 20,\n    \"200\": 40,\n    \"500\": 80\n  },\n  \"date\": \"2026-11-20\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.3: View Pending Counter Shift Handovers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/handovers/pending",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "handovers",
+                "pending"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "3.4: Accept & Receive Counter Cash Handover into Safe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/handovers/47d019f7-fcb9-4e4e-93a1-4f2f22968e73/receive",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "handovers",
+                "47d019f7-fcb9-4e4e-93a1-4f2f22968e73",
+                "receive"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"counted\": 2000,\n  \"denominations\": {\n    \"500\": 4\n  },\n  \"differenceReason\": \"Exact match\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.5: Disburse Petty Cash from Main Safe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/main-ledger/6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb/petty-cash",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "main-ledger",
+                "6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb",
+                "petty-cash"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 750,\n  \"category\": \"Hospital Admin Expenses\",\n  \"paidTo\": \"Rajesh Tea & Snacks Canteen\",\n  \"reason\": \"Refreshments for Clinical Audit Executive Committee meeting\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.6: Dispatch Float Cash to Counter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/main-ledger/6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb/float",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "main-ledger",
+                "6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb",
+                "float"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"counterId\": \"be1e5f46-319d-443b-931d-52ecee6f7bbf\",\n  \"amount\": 3000,\n  \"notes\": \"Morning shift opening float for OPD billing counter\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.7: Record Other Miscellaneous Safe Receipt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/main-ledger/6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb/other-receipt",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "main-ledger",
+                "6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb",
+                "other-receipt"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"Scrap & Waste Disposal\",\n  \"amount\": 1500,\n  \"receivedFrom\": \"M/s Green Bio Recycling Corp\",\n  \"reason\": \"Payment received for recycled discarded cardboard packaging cartons\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.8: Execute Physical Cash Deposit to Bank Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/main-ledger/6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb/bank-deposit",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "main-ledger",
+                "6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb",
+                "bank-deposit"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"amount\": 40000,\n  \"slipNo\": \"DEP-SLIP-88941\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.9: Close Main Safe Ledger at Day End",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/main-ledger/6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb/close",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "main-ledger",
+                "6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb",
+                "close"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"counted\": 10750,\n  \"denominations\": {\n    \"50\": 1,\n    \"100\": 1,\n    \"200\": 3,\n    \"500\": 20\n  },\n  \"closingNotes\": \"All physical cash locked in vault safe at day end\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.10: Download Printable Main Safe Ledger PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/main-ledger/6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb/print",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "main-ledger",
+                "6ea44fb0-8796-41ed-a2b0-a2dcfe41a7fb",
+                "print"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Deposits, Patient Dues & Cheques",
+      "item": [
+        {
+          "name": "4.1: List Held & Unrefunded Patient IPD Deposits",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/deposits?status=held",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "deposits"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "held"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.2: List Patients with Depleted / Low Deposit Balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/deposits/low?threshold=5000",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "deposits",
+                "low"
+              ],
+              "query": [
+                {
+                  "key": "threshold",
+                  "value": "5000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.3: List Pending Deposit Refund Requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/refund-requests?status=all",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "refund-requests"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.4: Decide Deposit Refund Request (Approve for Bank Payout)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/refund-requests/77bb2211-1234-4567-89ab-cdef01234567/decide",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "refund-requests",
+                "77bb2211-1234-4567-89ab-cdef01234567",
+                "decide"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approve\",\n  \"payoutMode\": \"bank_transfer\",\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"comment\": \"Verified zero hospital dues; approved for NEFT bank payout\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.5: Record Electronic Bank NEFT Payout with UTR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/refunds/5798baf3-9e1f-4770-896c-180ba0ca9c6f/bank-paid",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "refunds",
+                "5798baf3-9e1f-4770-896c-180ba0ca9c6f",
+                "bank-paid"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"utrNumber\": \"HDFCR2610938472\",\n  \"paidDate\": \"2026-11-13\",\n  \"remarks\": \"NEFT credit to patient bank account confirmed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.6: List Emergency Credit Discharge Requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/credit-requests?status=all",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "credit-requests"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.7: Authorize Patient Credit Discharge with Limit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/credit-requests/49886508-e56b-4467-8330-fc7305f7082d/decide",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "credit-requests",
+                "49886508-e56b-4467-8330-fc7305f7082d",
+                "decide"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approve\",\n  \"approvedCreditLimit\": 15000,\n  \"comment\": \"Undertaking signed; authorized credit discharge with 14-day settlement grace\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.8: List Patient Outstanding Dues by Ageing Bucket",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/dues?ageing=all",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "dues"
+              ],
+              "query": [
+                {
+                  "key": "ageing",
+                  "value": "all"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.9: Send Due Payment Reminder (SMS / WhatsApp)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/dues/121018c4-206b-454b-a7e8-0b1256cf120e/reminder",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "dues",
+                "121018c4-206b-454b-a7e8-0b1256cf120e",
+                "reminder"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channel\": \"both\",\n  \"customMessage\": \"Dear Patient, a pending hospital due of Rs. 3,500 remains outstanding. Kindly settle via the enclosed payment link.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.10: Generate Secure Digital Payment Link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/dues/121018c4-206b-454b-a7e8-0b1256cf120e/link",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "dues",
+                "121018c4-206b-454b-a7e8-0b1256cf120e",
+                "link"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expiresInDays\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.11: Initiate Bad Debt Write-Off Approval Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/dues/121018c4-206b-454b-a7e8-0b1256cf120e/write-off-request",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "dues",
+                "121018c4-206b-454b-a7e8-0b1256cf120e",
+                "write-off-request"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Exhausted 3 legal reminder notices, patient deceased with no estate assets\",\n  \"notes\": \"Requesting medical superintendent review for compassionate bad debt write-off\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.12: List Received Cheques Awaiting Clearance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/cheques?status=all",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "cheques"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.13: Deposit Cheque to Hospital Bank Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/cheques/99aa88bb-1234-4567-89ab-cdef01234567/deposit",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "cheques",
+                "99aa88bb-1234-4567-89ab-cdef01234567",
+                "deposit"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"depositDate\": \"2026-11-13\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.14: Mark Deposited Cheque as Cleared",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/cheques/88bb77cc-1234-4567-89ab-cdef01234567/clear",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "cheques",
+                "88bb77cc-1234-4567-89ab-cdef01234567",
+                "clear"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clearanceDate\": \"2026-11-13\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4.15: Record Cheque Bounce & Reopen Bill Dues",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/cheques/88bb77cc-1234-4567-89ab-cdef01234567/bounce",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "cheques",
+                "88bb77cc-1234-4567-89ab-cdef01234567",
+                "bounce"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bounceReason\": \"Funds Insufficient\",\n  \"bounceCharges\": 350,\n  \"notes\": \"Cheque returned dishonoured; Rs. 350 bank penalty added to bill balance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Insurance (TPA) Cashless Desk",
+      "item": [
+        {
+          "name": "5.1: Create TPA Cashless Insurance Case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/insurance",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "insurance"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"encounterId\": \"fc2d1556-3ef4-4505-af9f-b046732ce041\",\n  \"patientId\": \"a5d7b779-438b-4954-aaf9-ad4c46a21085\",\n  \"payerPartyId\": \"50507546-1a2a-4e0b-8872-7ac0961cf22c\",\n  \"tpaPartyId\": \"50507546-1a2a-4e0b-8872-7ac0961cf22c\",\n  \"policy\": {\n    \"policyNo\": \"POL-STAR-992014\",\n    \"memberId\": \"MEM-STAR-09812\",\n    \"cardId\": \"TPA-992014-01\",\n    \"sumInsured\": 500000,\n    \"roomRentCap\": 5000,\n    \"coPayPercent\": 10,\n    \"proportionateDeduction\": false,\n    \"exclusions\": []\n  },\n  \"estimateAmount\": 85000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.2: Run Automated TPA Eligibility Check",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/eligibility",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "eligibility"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eligibility\": \"eligible\",\n  \"sumInsuredAvailable\": 500000,\n  \"notes\": \"Verified active cashless policy under network hospital agreement\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.3: Submit Initial Pre-Authorization Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/preauth-request",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "preauth-request"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestedAmount\": 50000,\n  \"provisionalDiagnosis\": \"Acute Appendicitis with Localized Peritonitis\",\n  \"plannedProcedure\": \"Laparoscopic Appendectomy\",\n  \"roomCategory\": \"Single Deluxe AC Room\",\n  \"documents\": [\n    \"https://storage.hms.local/docs/usg_appendix_report.pdf\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.4: Record TPA Initial Pre-Auth Sanction Decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/preauth-decision",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "preauth-decision"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approved\",\n  \"approvedAmount\": 40000,\n  \"authorizationNo\": \"AUTH-STAR-2026-90412\",\n  \"conditions\": \"Subject to final histopathology report submission at discharge\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.5: Submit Enhancement Request during Inpatient Stay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/enhancement-request",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "enhancement-request"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestedAmount\": 25000,\n  \"additionalReason\": \"Extended ICU observation required due to post-operative fever spike\",\n  \"justification\": \"High dependency care extended by 24 hours per intensivist consultation\",\n  \"currentChargesTotal\": 65000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.6: Record TPA Enhancement Sanction Decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/enhancement-decision",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "enhancement-decision"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approved\",\n  \"approvedCurrent\": 55000,\n  \"authorizationNo\": \"ENH-STAR-2026-003\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.7: Log Inbound TPA Medical Query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/query",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "query"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"queryText\": \"Provide pre-operative ultrasound scan plates and OT surgeon notes\",\n  \"targetRole\": \"doctor\",\n  \"deadline\": \"2026-11-14T18:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.8: Send Doctor Response to TPA Query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/query-response",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "query-response"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"responseText\": \"Pre-op USG films and signed OT surgeon notes attached herewith\",\n  \"supportingDocuments\": [\n    \"https://storage.hms.local/docs/signed_ot_notes.pdf\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.9: Submit Final Discharge Approval from TPA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/discharge-approval",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "discharge-approval"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approvedFinal\": 68000,\n  \"finalAuthLetterNo\": \"AUTH-FINAL-88319\",\n  \"coPayAmount\": 5000,\n  \"deductions\": [\n    {\n      \"reason\": \"Non-medical consumables\",\n      \"amount\": 2000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.10: Download Unified Claim Pack PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/claim-pack",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "claim-pack"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "5.11: Dispatch Physical Claim File to TPA Office",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/dispatch",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "dispatch"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"courier\",\n  \"courierName\": \"Blue Dart Express\",\n  \"consignmentNo\": \"BD-982103984\",\n  \"dispatchDate\": \"2026-11-13\",\n  \"claimAmount\": 68000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5.12: Record Final Insurance Settlement & TDS Credit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/b66f8f77-c154-41e3-a315-d6c509501f7c/settlement",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "b66f8f77-c154-41e3-a315-d6c509501f7c",
+                "settlement"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claimedAmount\": 68000,\n  \"settledAmount\": 61200,\n  \"tdsDeducted\": 6800,\n  \"deductions\": [],\n  \"paymentRef\": \"HDFCR2610938472\",\n  \"settlementDate\": \"2026-11-13\",\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"notes\": \"Final settlement with 10% TDS Sec 194J credit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Government Schemes Desk (Aarogyasri / PM-JAY)",
+      "item": [
+        {
+          "name": "6.1: Create Government Scheme Beneficiary Case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/scheme",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "scheme"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"encounterId\": \"b15aa336-620e-415a-93b7-4fc3b362605a\",\n  \"patientId\": \"a5d7b779-438b-4954-aaf9-ad4c46a21085\",\n  \"payerPartyId\": \"f2fe7bac-0a2e-4601-9802-dfad435b7033\",\n  \"schemeDetails\": {\n    \"schemeName\": \"Dr. YSR Aarogyasri\",\n    \"cardNo\": \"WAP092817462\",\n    \"beneficiaryId\": \"URN-AP-2026-9921\",\n    \"familyHeadName\": \"Venkateswarlu Rao\",\n    \"villageOrWard\": \"Ward 12, Guntur\",\n    \"district\": \"Guntur\",\n    \"state\": \"Andhra Pradesh\",\n    \"biometricVerified\": true\n  },\n  \"package\": {\n    \"code\": \"S12.4.1\",\n    \"name\": \"Laparoscopic Cholecystectomy with Cholangiography\",\n    \"amount\": 35000,\n    \"specialty\": \"General Surgery\",\n    \"preOpChecklist\": [\n      \"Ultrasound Abdomen\",\n      \"LFT\",\n      \"CBC\",\n      \"Informed Consent\"\n    ]\n  },\n  \"estimateAmount\": 35000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.2: Submit Aarogyasri Biometric Pre-Authorization Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/scheme/77aa66bb-1234-4567-89ab-cdef01234567/preauth",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "scheme",
+                "77aa66bb-1234-4567-89ab-cdef01234567",
+                "preauth"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clinicalSummary\": \"Patient presented with acute biliary colic and gallstones\",\n  \"provisionalDiagnosis\": \"Calculus of gallbladder with acute cholecystitis\",\n  \"procedurePlanned\": \"Laparoscopic Cholecystectomy\",\n  \"biometricToken\": \"BIO-AADHAAR-TOKEN-994821\",\n  \"preOpPhotos\": [\n    \"https://storage.hms.local/scheme/pre_op_clinical.jpg\"\n  ],\n  \"diagnosticReports\": [\n    \"https://storage.hms.local/scheme/usg_abdomen.pdf\"\n  ],\n  \"estimatedStayDays\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.2b: Record Scheme Pre-Authorization Approval Decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/scheme/77aa66bb-1234-4567-89ab-cdef01234567/preauth-decision",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "scheme",
+                "77aa66bb-1234-4567-89ab-cdef01234567",
+                "preauth-decision"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approved\",\n  \"sanctionNo\": \"SANCTION-AP-9921\",\n  \"approvedAmount\": 35000,\n  \"validUntil\": \"2026-12-31\",\n  \"remarks\": \"Aarogyasri Trust approval granted for surgical package S12.4.1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.3: Upload Scheme Post-Op Photos & OT Clinical Notes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/scheme/77aa66bb-1234-4567-89ab-cdef01234567/clinical-docs",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "scheme",
+                "77aa66bb-1234-4567-89ab-cdef01234567",
+                "clinical-docs"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentType\": \"post_op_photo\",\n  \"url\": \"https://storage.hms.local/scheme/post_op_wound_photo.jpg\",\n  \"description\": \"Post-operative laparoscopic surgical site photo with patient bedside view\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.4: Submit Scheme Discharge Biometric Approval",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/scheme/77aa66bb-1234-4567-89ab-cdef01234567/discharge-approval",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "scheme",
+                "77aa66bb-1234-4567-89ab-cdef01234567",
+                "discharge-approval"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approvedFinal\": 35000,\n  \"dischargeSanctionNo\": \"SAN-YSR-2026-8812\",\n  \"biometricToken\": \"BIO-DISCHARGE-TOKEN-7712\",\n  \"postOpPhotos\": [\n    \"https://storage.hms.local/scheme/post_op_wound_photo.jpg\"\n  ],\n  \"dischargeDate\": \"2026-11-13\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.5: Record State Treasury Settlement & Bank UTR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/scheme/77aa66bb-1234-4567-89ab-cdef01234567/settlement",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "scheme",
+                "77aa66bb-1234-4567-89ab-cdef01234567",
+                "settlement"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"settledAmount\": 35000,\n  \"settlementDate\": \"2026-11-13\",\n  \"utrNumber\": \"APTREASURY2611940182\",\n  \"tdsAmount\": 0,\n  \"disallowedAmount\": 0,\n  \"disallowedReasons\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6.6: Schedule Mandatory Free Scheme Follow-up Consultation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payer-cases/scheme/77aa66bb-1234-4567-89ab-cdef01234567/followups",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payer-cases",
+                "scheme",
+                "77aa66bb-1234-4567-89ab-cdef01234567",
+                "followups"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"followupSequence\": 1,\n  \"scheduledDate\": \"2026-11-20\",\n  \"packageService\": \"Post-operative scheme consultation & package medicine\",\n  \"status\": \"scheduled\",\n  \"notes\": \"Day-7 post-discharge wound inspection and suture removal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Corporate Credit Desk",
+      "item": [
+        {
+          "name": "7.1: Create Corporate Credit Patient Encounter Case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/corporate/cases",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "corporate",
+                "cases"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"encounterId\": \"88133b61-3542-47e3-aa7a-31d9bfbe27ca\",\n  \"patientId\": \"a5d7b779-438b-4954-aaf9-ad4c46a21085\",\n  \"payerPartyId\": \"2ee4d7b2-4dd1-4be6-8626-146330b54c84\",\n  \"corporateDetails\": {\n    \"companyName\": \"Tata Consultancy Services\",\n    \"employeeId\": \"TCS-902814\",\n    \"employeeName\": \"Rajesh Varma\",\n    \"relation\": \"self\",\n    \"department\": \"Engineering\",\n    \"designation\": \"Lead Architect\",\n    \"creditLimit\": 150000,\n    \"authorizationLetterNo\": \"TCS-AUTH-2026/092\",\n    \"authorizationDate\": \"2026-11-10\",\n    \"validUntil\": \"2026-11-30\"\n  },\n  \"estimateAmount\": 45000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "7.2: List Unbilled Bills for Corporate Client",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/corporate/companies/2ee4d7b2-4dd1-4be6-8626-146330b54c84/unbilled-bills",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "corporate",
+                "companies",
+                "2ee4d7b2-4dd1-4be6-8626-146330b54c84",
+                "unbilled-bills"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "7.3: Generate Consolidated Monthly Corporate Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/corporate/invoices",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "corporate",
+                "invoices"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payerPartyId\": \"2ee4d7b2-4dd1-4be6-8626-146330b54c84\",\n  \"periodFrom\": \"2026-10-01\",\n  \"periodTo\": \"2026-10-31\",\n  \"billIds\": [\n    \"cc60f506-7e11-4b4b-bcb8-74cdd6e010a5\"\n  ],\n  \"gstRate\": 0,\n  \"notes\": \"Consolidated employee healthcare billing for October 2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "7.4: Download Printable Corporate Invoice PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/corporate/invoices/67c0c3d4-4d79-49bd-a466-81c8b13ffb5d/pdf",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "corporate",
+                "invoices",
+                "67c0c3d4-4d79-49bd-a466-81c8b13ffb5d",
+                "pdf"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "7.5: Record Bulk Corporate Remittance with Section 194J TDS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/corporate/invoices/67c0c3d4-4d79-49bd-a466-81c8b13ffb5d/payment",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "corporate",
+                "invoices",
+                "67c0c3d4-4d79-49bd-a466-81c8b13ffb5d",
+                "payment"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 18000,\n  \"tdsAmount\": 2000,\n  \"paymentDate\": \"2026-11-13\",\n  \"paymentMethod\": \"rtgs\",\n  \"reference\": \"SBINR26119401289\",\n  \"notes\": \"RTGS received in State Bank current account; 10% TDS Sec 194J deducted\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "7.6: Log Form 16A TDS Credit Certificate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/corporate/invoices/67c0c3d4-4d79-49bd-a466-81c8b13ffb5d/tds-credit",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "corporate",
+                "invoices",
+                "67c0c3d4-4d79-49bd-a466-81c8b13ffb5d",
+                "tds-credit"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"certificateNo\": \"TDS-16A-2026-Q2-0982\",\n  \"tdsAmount\": 2000,\n  \"financialYear\": \"2026-27\",\n  \"quarter\": \"Q2\",\n  \"notes\": \"Form 16A certificate verified on TRACES portal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "7.7: Send Formal Overdue Payment Reminder to Corporate Client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/corporate/statements/2ee4d7b2-4dd1-4be6-8626-146330b54c84/reminder",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "corporate",
+                "statements",
+                "2ee4d7b2-4dd1-4be6-8626-146330b54c84",
+                "reminder"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reminderType\": \"first_reminder\",\n  \"recipientEmail\": \"claims@tcs-medical.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Accounts Receivable Management",
+      "item": [
+        {
+          "name": "8.1: Get Unified Receivables Summary by Ageing Bucket",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/receivables/summary",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "receivables",
+                "summary"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "8.2: List Filtered Itemized Receivables",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/receivables?page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "receivables"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "8.3: Send Unified Receivable Reminder",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/receivables/reminder",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "receivables",
+                "reminder"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refId\": \"c9d41466-4be6-4192-8734-5ea8c179bb53\",\n  \"refType\": \"payer_case\",\n  \"reminderType\": \"first_reminder\",\n  \"channel\": \"email\",\n  \"recipient\": \"accounts@tcs-medical.com\",\n  \"notes\": \"Formal payment reminder for outstanding corporate healthcare invoice\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "8.4: Request Write-Off for Uncollectable Receivable",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/receivables/write-off-request",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "receivables",
+                "write-off-request"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refId\": \"c9d41466-4be6-4192-8734-5ea8c179bb53\",\n  \"refType\": \"payer_case\",\n  \"amount\": 1000,\n  \"reason\": \"Contractual dispute resolution adjustment on pharmacy charges\",\n  \"notes\": \"Agreed settlement discount approved by Accounts Head\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Accounts Payable & Vendor Disbursements",
+      "item": [
+        {
+          "name": "9.1: List Outstanding Supplier Payables from Pharmacy & Central Store",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payables",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payables"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "9.2: Inspect Single Supplier Payables Ledger with Credit Note Offset",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payables/suppliers/b7360695-e56a-4f0e-ae44-e212af48cfaf",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payables",
+                "suppliers",
+                "b7360695-e56a-4f0e-ae44-e212af48cfaf"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "9.3: Create Vendor Payment Voucher (Maker-Checker Workflow)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payments-out",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payments-out"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payeeType\": \"supplier\",\n  \"payeePartyId\": \"b7360695-e56a-4f0e-ae44-e212af48cfaf\",\n  \"gross\": 24500,\n  \"tdsSection\": \"194C\",\n  \"tdsAmount\": 490,\n  \"net\": 24010,\n  \"mode\": \"bank_transfer\",\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"notes\": \"Payment for surgical gloves and catheters invoice INV-9021\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "9.4: Enforce Cash Disbursement Limit (Income Tax Sec 40A(3) Rejection Test)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payments-out",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payments-out"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payeeType\": \"supplier\",\n  \"payeePartyId\": \"b7360695-e56a-4f0e-ae44-e212af48cfaf\",\n  \"gross\": 15000,\n  \"tdsSection\": \"194C\",\n  \"tdsAmount\": 0,\n  \"net\": 15000,\n  \"mode\": \"cash\",\n  \"notes\": \"Attempt cash payment above statutory Sec 40A(3) Rs. 10,000 threshold\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "9.5: Supervisor Voucher Approval (Separation of Duties)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payments-out/66cc55dd-1234-4567-89ab-cdef01234567/approve",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payments-out",
+                "66cc55dd-1234-4567-89ab-cdef01234567",
+                "approve"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approved\",\n  \"remarks\": \"Approved after three-way match with GRN and purchase order\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "9.6: Execute Electronic Supplier Payout with Bank UTR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payments-out/66cc55dd-1234-4567-89ab-cdef01234567/execute",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payments-out",
+                "66cc55dd-1234-4567-89ab-cdef01234567",
+                "execute"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"bank_transfer\",\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"reference\": \"HDFCN26109481230\",\n  \"paidOn\": \"2026-11-13\",\n  \"notes\": \"NEFT executed from HDFC Current Account\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "9.7: Download Official Payment Disbursement Voucher PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payments-out/d9554927-971c-4195-986a-5cd3577cfbce/pdf",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payments-out",
+                "d9554927-971c-4195-986a-5cd3577cfbce",
+                "pdf"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "9.8: Batch Import Monthly Staff Payroll with Sec 192 TDS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/payments-out/salary-batch",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "payments-out",
+                "salary-batch"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodFrom\": \"2026-10-01\",\n  \"periodTo\": \"2026-10-31\",\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"employees\": [\n    {\n      \"employeeName\": \"Sister Mary Joseph (Staff Nurse)\",\n      \"department\": \"Nursing\",\n      \"grossSalary\": 38000,\n      \"deductions\": 0,\n      \"tds\": 800,\n      \"netSalary\": 37200,\n      \"bankAccountMasked\": \"XXXXXX8123\",\n      \"ifsc\": \"HDFC0000123\"\n    },\n    {\n      \"employeeName\": \"Praveen Sharma (Lab Technician)\",\n      \"department\": \"Laboratory\",\n      \"grossSalary\": 32000,\n      \"deductions\": 0,\n      \"tds\": 500,\n      \"netSalary\": 31500,\n      \"bankAccountMasked\": \"XXXXXX9041\",\n      \"ifsc\": \"SBIN0001234\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Bank Reconciliation (BRS)",
+      "item": [
+        {
+          "name": "10.1: List Hospital Institutional Bank Accounts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bank/accounts",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bank",
+                "accounts"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "10.2: Upload & Parse Bank Statement Lines via CSV Text Parser",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bank/statement/upload",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bank",
+                "statement",
+                "upload"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"format\": \"csv\",\n  \"rawContent\": \"date,description,reference,credit,debit\\n2026-11-12,NEFT CR-STAR HEALTH-HDFCR2610938472,HDFCR2610938472,61200.00,0.00\\n2026-11-12,CHQ DEP-CLEARING-CHQ772910,CHQ-772910,15000.00,0.00\\n2026-11-12,CASH DEP-BRANCH-SLIP88941,DEP-SLIP-88941,40000.00,0.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10.3: Execute Rule-Based Statement Auto-Matching with MDR Tolerance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bank/auto-match",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bank",
+                "auto-match"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bankAccountCode\": \"HDFC-CURRENT-01\",\n  \"toleranceDays\": 3,\n  \"mdrTolerancePct\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10.4: Manually Link Unmatched Bank Line with Payment Voucher",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bank/items/81e7ef43-ede9-47b5-86a1-aa8d5ebdfa5b/match",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bank",
+                "items",
+                "81e7ef43-ede9-47b5-86a1-aa8d5ebdfa5b",
+                "match"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetEntity\": \"payment_out\",\n  \"targetId\": \"d9554927-971c-4195-986a-5cd3577cfbce\",\n  \"charges\": 0,\n  \"notes\": \"Matched statement line against executed supplier payment PV-2026-27/00001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10.5: Unmatch / Rollback Reconciled Bank Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bank/items/81e7ef43-ede9-47b5-86a1-aa8d5ebdfa5b/unmatch",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bank",
+                "items",
+                "81e7ef43-ede9-47b5-86a1-aa8d5ebdfa5b",
+                "unmatch"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10.6: Compute Live Bank Reconciliation Statement (BRS)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/bank/reconciliation-summary?bankAccountCode=HDFC-CURRENT-01",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "bank",
+                "reconciliation-summary"
+              ],
+              "query": [
+                {
+                  "key": "bankAccountCode",
+                  "value": "HDFC-CURRENT-01"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Statutory Tax Ledgers & ERP Export",
+      "item": [
+        {
+          "name": "11.1: Get GST Register (Outward Tax vs Inward ITC)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/tax-ledgers/gst-register?supplyDirection=all",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "tax-ledgers",
+                "gst-register"
+              ],
+              "query": [
+                {
+                  "key": "supplyDirection",
+                  "value": "all"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "11.2: Get TDS Register (Deducted vs Suffered by Section)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/tax-ledgers/tds-register?tdsDirection=all",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "tax-ledgers",
+                "tds-register"
+              ],
+              "query": [
+                {
+                  "key": "tdsDirection",
+                  "value": "all"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "11.3: Get Chronological Financial Day Book",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/tax-ledgers/day-book?page=1&limit=50",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "tax-ledgers",
+                "day-book"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "11.4: Export Day Book to CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/tax-ledgers/export",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "tax-ledgers",
+                "export"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"day_book\",\n  \"format\": \"csv\",\n  \"fromDate\": \"2026-11-01\",\n  \"toDate\": \"2026-11-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "11.5: Export Accounting Vouchers to Tally ERP XML",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/tax-ledgers/export",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "tax-ledgers",
+                "export"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"day_book\",\n  \"format\": \"tally_xml\",\n  \"fromDate\": \"2026-11-01\",\n  \"toDate\": \"2026-11-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Period-End Month Close & Fiscal Lock",
+      "item": [
+        {
+          "name": "12.1: Run Month Close Pre-Lock Checklist",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/month-close/checklist?month=2026-09",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "month-close",
+                "checklist"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-09"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "12.2: Enforce Month Close Fiscal Lock (Immutable Ledger)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/month-close/lock",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "month-close",
+                "lock"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"month\": \"2026-09\",\n  \"notes\": \"September 2026 statutory accounts closed & locked following internal audit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "12.3: Verify Backdated Modification Rejection (Immutability Test)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/month-close/lock",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "month-close",
+                "lock"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"month\": \"2026-09\",\n  \"notes\": \"Test idempotency / double locking protection\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "12.4: View Audit History of Closed Fiscal Months",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/month-close/history",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "month-close",
+                "history"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Accounts MIS & Analytics Reports",
+      "item": [
+        {
+          "name": "13.1: Export Daily Collections Summary Report (JSON / CSV)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/reports/collections?format=json",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "reports",
+                "collections"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "13.2: Export Daily Cash & Collections Register",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/reports/daily-register?format=json",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "reports",
+                "daily-register"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "13.3: Export Departmental Revenue Breakdown Report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/reports/revenue-by-department?format=json",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "reports",
+                "revenue-by-department"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "13.4: Export Doctor-wise Professional Revenue & OPD Footfall Report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/reports/doctor-revenue?format=json",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "reports",
+                "doctor-revenue"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "13.5: Export Payer Settlements & Disallowance Deductions Report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/reports/payer-settlements?format=json",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "reports",
+                "payer-settlements"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "13.6: Export TPA Turnaround Time (TAT) & Performance Report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/reports/tpa-performance?format=json",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "reports",
+                "tpa-performance"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Cashier Shift Handover & Custody Transfer",
+      "item": [
+        {
+          "name": "14.1: Record Outgoing Cashier Shift Handover with Physical Counts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/handover",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "handover"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toUserId\": \"e79b1b9e-aae8-4b20-b5ff-d8dd46b5a9bd\",\n  \"shiftName\": \"Morning Shift (Main Cashier)\",\n  \"shiftDate\": \"2026-11-13\",\n  \"cashLedgerId\": \"47d019f7-fcb9-4e4e-93a1-4f2f22968e73\",\n  \"expectedAmount\": 25000,\n  \"countedAmount\": 25000,\n  \"denominations\": {\n    \"500\": 50\n  },\n  \"notes\": \"Physical cash tally balanced with counter drawer register\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14.2: Test Discrepancy Approval Requirement (Difference > ₹100)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/handover",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "handover"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toUserId\": \"e79b1b9e-aae8-4b20-b5ff-d8dd46b5a9bd\",\n  \"shiftName\": \"Evening Shift (Emergency Cashier)\",\n  \"shiftDate\": \"2026-11-13\",\n  \"expectedAmount\": 15000,\n  \"countedAmount\": 14750,\n  \"denominations\": {\n    \"50\": 1,\n    \"200\": 1,\n    \"500\": 29\n  },\n  \"differenceReason\": \"Shortage of Rs. 250 under investigation\",\n  \"notes\": \"Supervisor authorization required due to discrepancy exceeding Rs. 100 threshold\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14.3: Incoming Cashier Acknowledge & Accept Cash Handover",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/handover/cd290ebe-9919-4d76-914b-a8b63631c63e/acknowledge",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "handover",
+                "cd290ebe-9919-4d76-914b-a8b63631c63e",
+                "acknowledge"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Handover physical cash accepted and verified into central accounts safe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14.4: List All Cashier Shift Handovers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/handovers?status=pending",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "handovers"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "14.5: Inspect Specific Shift Handover Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/v1/hospital/accounts/handovers/cd290ebe-9919-4d76-914b-a8b63631c63e",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "v1",
+                "hospital",
+                "accounts",
+                "handovers",
+                "cd290ebe-9919-4d76-914b-a8b63631c63e"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

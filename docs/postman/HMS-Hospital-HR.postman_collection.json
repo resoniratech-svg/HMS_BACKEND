@@ -1,0 +1,894 @@
+{
+  "info": {
+    "name": "HMS Hospital HR & Staff Self-Service Portal",
+    "_postman_id": "hms-hospital-hr-collection-v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Comprehensive Postman collection for the Hospital HR Portal and Staff Self-Service APIs."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "staffToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deviceKey",
+      "value": "biometric-secret-key-123",
+      "type": "string"
+    },
+    {
+      "key": "employeeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shiftId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "openingId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "candidateId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payrollRunId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payslipId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "00. Auth & Session",
+      "item": [
+        {
+          "name": "Login as HR / Hospital Admin",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"admin@hospital.local\", \"password\": \"Password123!\"}"
+            }
+          }
+        },
+        {
+          "name": "Login as Staff (Self-Service)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"doctor@hospital.local\", \"password\": \"Password123!\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01. Settings & Dashboard",
+      "item": [
+        {
+          "name": "Get HR Settings",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "settings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update HR Settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "settings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"roster\": {\"min_rest_hours\": 11, \"max_consecutive_nights\": 3}, \"attendance\": {\"late_grace_minutes\": 15}}"
+            }
+          }
+        },
+        {
+          "name": "Executive Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/dashboard/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "dashboard",
+                "summary"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Employees & Credentials",
+      "item": [
+        {
+          "name": "List Employees",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/employees?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Employee Record",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\": \"Dr. Sunita Sharma\", \"gender\": \"female\", \"dob\": \"1988-06-15\", \"mobile\": \"9876543210\", \"email\": \"dr.sunita@hospital.local\", \"job\": {\"role_code\": \"doctor\", \"department\": \"Cardiology\", \"designation\": \"Consultant Cardiologist\", \"employment_type\": \"permanent\"}, \"salary\": {\"basic\": 75000, \"hra\": 37500, \"special_allowance\": 37500}, \"statutory\": {\"pan\": \"ABCPS1234F\", \"aadhaar\": \"123456789012\"}, \"bank\": {\"account_no\": \"987654321098\", \"ifsc\": \"HDFC0001234\", \"bank_name\": \"HDFC Bank\"}, \"credentials\": [{\"id\": \"cred-1\", \"type\": \"medical_council\", \"reg_no\": \"MCI-45892\", \"expiry_date\": \"2028-12-31\", \"verified\": false}]}"
+            }
+          }
+        },
+        {
+          "name": "Get Employee Profile (Masked)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "employees",
+                "{{employeeId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Protected Fields (Unmasked - Audited)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/employees/{{employeeId}}/protected-fields",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "employees",
+                "{{employeeId}}",
+                "protected-fields"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verify Council Credential",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/credentials/{{employeeId}}/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "credentials",
+                "{{employeeId}}",
+                "verify"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"credentialId\": \"cred-1\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Duty Roster & On-Call",
+      "item": [
+        {
+          "name": "List Duty Roster Shifts",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/roster?periodKey=2026-12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "roster"
+              ],
+              "query": [
+                {
+                  "key": "periodKey",
+                  "value": "2026-12"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Schedule Roster Shift",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/roster",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "roster"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"employeeId\": \"{{employeeId}}\", \"roleGroup\": \"doctor\", \"shiftName\": \"Cardio Morning Ward\", \"dutyDate\": \"2026-12-10\", \"startsAt\": \"2026-12-10T08:00:00.000Z\", \"endsAt\": \"2026-12-10T16:00:00.000Z\", \"areaType\": \"ward\", \"periodKey\": \"2026-12\"}"
+            }
+          }
+        },
+        {
+          "name": "Publish Period Roster",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/roster/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "roster",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"periodKey\": \"2026-12\"}"
+            }
+          }
+        },
+        {
+          "name": "Schedule On-Call Specialist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/oncall",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "oncall"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"employeeId\": \"{{employeeId}}\", \"specialityCode\": \"cardiology\", \"dutyKind\": \"on_call\", \"dutyDate\": \"2026-12-10\", \"startsAt\": \"2026-12-10T16:00:00.000Z\", \"endsAt\": \"2026-12-11T08:00:00.000Z\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Leave & Attendance",
+      "item": [
+        {
+          "name": "List Leave Applications",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/leave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "leave"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Biometric Device Import (Push API)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-device-key",
+                "value": "{{deviceKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/attendance/device-import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "attendance",
+                "device-import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"punches\": [{\"employeeCode\": \"EMP-2026-0001\", \"timestamp\": \"2026-12-10T07:55:00.000Z\", \"deviceType\": \"fingerprint\"}, {\"employeeCode\": \"EMP-2026-0001\", \"timestamp\": \"2026-12-10T16:05:00.000Z\", \"deviceType\": \"fingerprint\"}]}"
+            }
+          }
+        },
+        {
+          "name": "Process Daily Attendance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/attendance/process",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "attendance",
+                "process"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"date\": \"2026-12-10\"}"
+            }
+          }
+        },
+        {
+          "name": "Lock Monthly Attendance Cycle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/attendance/lock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "attendance",
+                "lock"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"month\": \"2026-12-01\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Payroll & Accounts",
+      "item": [
+        {
+          "name": "Calculate Draft Payroll Run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/payroll/calculate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "payroll",
+                "calculate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"month\": \"2026-12-01\"}"
+            }
+          }
+        },
+        {
+          "name": "Submit Payroll Run for Approval",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/payroll/runs/{{payrollRunId}}/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "payroll",
+                "runs",
+                "{{payrollRunId}}",
+                "submit"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Approve Payroll Run (Creates PaymentOut)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/payroll/runs/{{payrollRunId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "payroll",
+                "runs",
+                "{{payrollRunId}}",
+                "approve"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Download Payslip PDF",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/payroll/payslips/{{payslipId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "payroll",
+                "payslips",
+                "{{payslipId}}",
+                "pdf"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Staff Self-Service (/me/hr)",
+      "item": [
+        {
+          "name": "View Own Profile (Masked)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/me/hr/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "me",
+                "hr",
+                "profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "View Own Roster",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/me/hr/roster?from=2026-12-01&to=2026-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "me",
+                "hr",
+                "roster"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Web Attendance Punch",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/me/hr/attendance/punch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "me",
+                "hr",
+                "attendance",
+                "punch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"punchType\": \"in\", \"method\": \"web\"}"
+            }
+          }
+        },
+        {
+          "name": "Apply for Leave",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hospital/me/hr/leave/apply",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "me",
+                "hr",
+                "leave",
+                "apply"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"leaveType\": \"CL\", \"fromDate\": \"2026-12-20\", \"toDate\": \"2026-12-21\", \"reason\": \"Family function\"}"
+            }
+          }
+        },
+        {
+          "name": "List Released Payslips",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/me/hr/payslips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "me",
+                "hr",
+                "payslips"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Reports & Analytics",
+      "item": [
+        {
+          "name": "Headcount Report (JSON)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/reports/headcount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "reports",
+                "headcount"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Headcount Report (Excel .xlsx)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/reports/headcount?format=xlsx",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "reports",
+                "headcount"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "xlsx"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Statutory Summary (Excel .xlsx)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hospital/hr/reports/statutory-summary?month=2026-10&format=xlsx",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hospital",
+                "hr",
+                "reports",
+                "statutory-summary"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-10"
+                },
+                {
+                  "key": "format",
+                  "value": "xlsx"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

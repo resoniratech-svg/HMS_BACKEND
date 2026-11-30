@@ -1,0 +1,3419 @@
+{
+  "info": {
+    "name": "HMS Super Admin – 13-role upgrade",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "New and changed endpoints of the 13-role upgrade, plus existing endpoints. Set saEmail and saPassword, run \"Login\" first, then run folders in order. Run `npm run db:seed` on the server first."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "saEmail",
+      "value": ""
+    },
+    {
+      "key": "saPassword",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "tag",
+      "value": "PM1"
+    },
+    {
+      "key": "tagl",
+      "value": "pm1"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Login",
+      "item": [
+        {
+          "name": "Login (saves accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "try { const v = pm.response.json().data.accessToken; if (v !== undefined && v !== null) pm.collectionVariables.set('accessToken', String(v)); } catch (e) {}",
+                  "pm.test(\"Password already changed\", () => { const d = pm.response.json(); pm.expect(d.data.mustChangePassword).to.eql(false); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('tag', Math.random().toString(36).slice(2, 8).toUpperCase());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrMobile\": \"{{saEmail}}\",\n  \"password\": \"{{saPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Modules & lookups (section 3, 6)",
+      "item": [
+        {
+          "name": "Module catalogue – 23 modules with isCore, dependsOn, rolesUnlocked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"23 modules\", () => { const d = pm.response.json(); pm.expect(d.data.length).to.eql(23); });",
+                  "pm.test(\"nursing depends on ipd and unlocks nurse\", () => { const d = pm.response.json(); const n = d.data.find(m => m.key === 'nursing'); pm.expect(n.dependsOn).to.eql(['ipd']); pm.expect(n.rolesUnlocked).to.eql(['nurse']); });",
+                  "pm.test(\"core modules\", () => { const d = pm.response.json(); pm.expect(d.data.filter(m => m.isCore).map(m => m.key).sort()).to.eql(['billing','opd','registration','reports']); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/modules"
+          }
+        },
+        {
+          "name": "Fixed lookups",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"7 lists\", () => { const d = pm.response.json(); pm.expect(Object.keys(d.data)).to.have.members(['visit_types','admission_types','discharge_types','bed_statuses','triage_levels','payer_types','referral_types']); });",
+                  "pm.test(\"bed statuses\", () => { const d = pm.response.json(); pm.expect(d.data.bed_statuses).to.eql(['available','reserved','occupied','cleaning','blocked']); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/lookups"
+          }
+        },
+        {
+          "name": "Master dropdown lookups – dosage_form, frequency",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"only the two types\", () => { const d = pm.response.json(); pm.expect([...new Set(d.data.map(i => i.type))].sort()).to.eql(['dosage_form','frequency']); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/lookups?types=dosage_form,frequency"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Global masters (section 6)",
+      "item": [
+        {
+          "name": "List dosage forms (section 6 codes)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"topical/cosmetic forms present\", () => { const d = pm.response.json(); const c = d.data.data.map(i => i.code); ['TAB','CAP','SYP','INJ','LOTION','CREAM','GEL','OINT','SHAMPOO','SOAP','OIL','DROPS','INHALER','OTH'].forEach(x => pm.expect(c).to.include(x)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/dosage_form?status=active&limit=50"
+          }
+        },
+        {
+          "name": "List frequencies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Weekly twice = 2/week\", () => { const d = pm.response.json(); const w = d.data.data.find(i => i.name === 'Weekly twice'); pm.expect(w.data.times_per_week).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/frequency?limit=50"
+          }
+        },
+        {
+          "name": "List bed types",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"ICU is critical care\", () => { const d = pm.response.json(); const i = d.data.data.find(i => i.name === 'ICU'); pm.expect(i.data.is_critical_care).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/bed_type?limit=50"
+          }
+        },
+        {
+          "name": "List procedures",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/procedure?limit=5"
+          }
+        },
+        {
+          "name": "Create procedure ✓ (speciality, duration, GA, is_surgery)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.id; if (v !== undefined && v !== null) pm.collectionVariables.set('procedureId', String(v)); } catch (e) {}",
+                  "pm.test(\"GA stored\", () => { const d = pm.response.json(); pm.expect(d.data.data.anaesthesia_type).to.eql('GA'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/procedure",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PM_LAP_{{tag}}\",\n  \"name\": \"Diagnostic Laparoscopy\",\n  \"data\": {\n    \"speciality\": \"General Surgery\",\n    \"typical_duration_minutes\": 45,\n    \"anaesthesia_type\": \"GA\",\n    \"is_surgery\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create procedure – anaesthesia \"hypnosis\" → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/procedure",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PM_BAD_{{tag}}\",\n  \"name\": \"Bad\",\n  \"data\": {\n    \"anaesthesia_type\": \"hypnosis\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create drug ✓ (dosage_form code + composition_text)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test(\"code upper-cased\", () => { const d = pm.response.json(); pm.expect(d.data.data.dosage_form).to.eql('LOTION'); });",
+                  "pm.test(\"composition_text\", () => { const d = pm.response.json(); pm.expect(d.data.data.composition_text).to.include('Calamine'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/drug",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PM_CALA_{{tag}}\",\n  \"name\": \"Calamine\",\n  \"data\": {\n    \"brand_names\": [\n      \"Calosoft\"\n    ],\n    \"strength\": \"100 ml\",\n    \"composition_text\": \"Calamine 8% + Zinc oxide 8%\",\n    \"dosage_form\": \"lotion\",\n    \"schedule\": \"OTC\",\n    \"gst_percent\": 12\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create drug – dosage_form \"Tablet\" (name, not code) → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"VALIDATION_ERROR\", () => { const d = pm.response.json(); pm.expect(d.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/drug",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PM_BADFORM_{{tag}}\",\n  \"name\": \"Bad form\",\n  \"data\": {\n    \"dosage_form\": \"Tablet\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Download bed_type Excel template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('xlsx', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/bed_type/template"
+          }
+        },
+        {
+          "name": "Export dosage_form to Excel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('xlsx', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/dosage_form/export"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Role templates (section 2)",
+      "item": [
+        {
+          "name": "Role tree – 12 hospital roles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"12 roots\", () => { const d = pm.response.json(); pm.expect(d.total).to.eql(12); });",
+                  "pm.test(\"nurse has 8 sub-roles\", () => { const d = pm.response.json(); pm.expect(d.data.find(r => r.roleCode === 'nurse').subRoles.length).to.eql(8); });",
+                  "pm.test(\"every template has a version\", () => { const d = pm.response.json(); d.data.forEach(r => pm.expect(r.version).to.be.a('number')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/role-templates"
+          }
+        },
+        {
+          "name": "Role templates flat – 57",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"57\", () => { const d = pm.response.json(); pm.expect(d.total).to.eql(57); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/role-templates?flat=true"
+          }
+        },
+        {
+          "name": "Doctor – VIEW only on nursing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"nursing = [view]\", () => { const d = pm.response.json(); pm.expect(d.data.permissions.nursing).to.eql(['view']); });",
+                  "pm.test(\"8 sub-roles\", () => { const d = pm.response.json(); pm.expect(d.data.subRoles.length).to.eql(8); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/role-templates/doctor"
+          }
+        },
+        {
+          "name": "Nurse – owns nursing actions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"nurse can create/edit nursing\", () => { const d = pm.response.json(); pm.expect(d.data.permissions.nursing).to.include.members(['create','edit']); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/role-templates/nurse"
+          }
+        },
+        {
+          "name": "Hospital admin – no MOD or IT permissions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"no mod_operations / it_management\", () => { const d = pm.response.json(); pm.expect(d.data.permissions).to.not.have.any.keys('mod_operations','it_management'); });",
+                  "pm.test(\"default sub-role hospital_admin present\", () => { const d = pm.response.json(); pm.expect(d.data.subRoles.map(s => s.roleCode)).to.include('hospital_admin'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/role-templates/hospital_admin"
+          }
+        },
+        {
+          "name": "Manager on duty – owns mod_operations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"mod_operations present\", () => { const d = pm.response.json(); pm.expect(d.data.permissions).to.have.property('mod_operations'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/role-templates/manager_on_duty"
+          }
+        },
+        {
+          "name": "IT – owns it_management",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"it_management present\", () => { const d = pm.response.json(); pm.expect(d.data.permissions).to.have.property('it_management'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/role-templates/it"
+          }
+        },
+        {
+          "name": "Unknown role → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/role-templates/janitor"
+          }
+        },
+        {
+          "name": "Find ROLE_MARKETING row (saves roleTemplateId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "try { const v = pm.response.json().data.data.find(t => t.code === 'ROLE_MARKETING').id; if (v !== undefined && v !== null) pm.collectionVariables.set('roleTemplateId', String(v)); } catch (e) {}",
+                  "try { const v = pm.response.json().data.data.find(t => t.code === 'ROLE_MARKETING').body; if (v !== undefined && v !== null) pm.collectionVariables.set('roleTemplateBody', String(v)); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates?type=role&search=ROLE_MARKETING"
+          }
+        },
+        {
+          "name": "Edit role template – action \"delete\" → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = JSON.parse(pm.collectionVariables.get('roleTemplateBody')); b.permissions.marketing = ['delete'];",
+                  "pm.collectionVariables.set('badRoleBody', JSON.stringify(JSON.stringify(b)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{roleTemplateId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": {{badRoleBody}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Deactivate system role template → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{roleTemplateId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"inactive\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Print, notification, in_app templates (section 7)",
+      "item": [
+        {
+          "name": "List print templates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"23 section 7 print codes\", () => { const d = pm.response.json(); const c = d.data.data.map(t => t.code); ['OPD_PRESCRIPTION','DISCHARGE_SUMMARY','FINAL_BILL','SHIFT_HANDOVER_SBAR','REFERRAL_PARTNER_STATEMENT'].forEach(x => pm.expect(c).to.include(x)); });",
+                  "try { const v = pm.response.json().data.data.find(t => t.code === 'OPD_PRESCRIPTION').id; if (v !== undefined && v !== null) pm.collectionVariables.set('printTemplateId', String(v)); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates?type=print&limit=100"
+          }
+        },
+        {
+          "name": "Preview OPD prescription – plain paper",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"header printed\", () => { const d = pm.response.json(); pm.expect(d.data.body).to.include('class=\"hdr\"'); });",
+                  "pm.test(\"empty Examination not printed\", () => { const d = pm.response.json(); pm.expect(d.data.body).to.not.include('<h3>Examination</h3>'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{printTemplateId}}/preview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sampleValues\": {\n    \"preprinted\": \"\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preview OPD prescription – pre-printed letterhead",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"no header\", () => { const d = pm.response.json(); pm.expect(d.data.body).to.not.include('class=\"hdr\"'); });",
+                  "pm.test(\"45mm margin\", () => { const d = pm.response.json(); pm.expect(d.data.body).to.include('45mm'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{printTemplateId}}/preview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sampleValues\": {\n    \"preprinted\": \"true\",\n    \"top_margin_mm\": \"45\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Send test – print (emailed to you)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{printTemplateId}}/test"
+          }
+        },
+        {
+          "name": "List notification templates (WhatsApp)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"APPOINTMENT_CONFIRMED\", () => { const d = pm.response.json(); pm.expect(d.data.data.map(t => t.code)).to.include('APPOINTMENT_CONFIRMED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates?type=whatsapp&limit=50"
+          }
+        },
+        {
+          "name": "List notification templates (SMS)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates?type=sms&limit=50"
+          }
+        },
+        {
+          "name": "List in_app templates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"17 section 7 codes present\", () => { const d = pm.response.json(); const c = d.data.data.map(t => t.code); ['CRITICAL_LAB_VALUE','ESCALATED_TO_MOD','ROSTER_GAP','HANDOVER_PENDING_ACK'].forEach(x => pm.expect(c).to.include(x)); });",
+                  "try { const v = pm.response.json().data.data.find(t => t.code === 'CRITICAL_LAB_VALUE').id; if (v !== undefined && v !== null) pm.collectionVariables.set('inAppTemplateId', String(v)); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates?type=in_app&limit=50"
+          }
+        },
+        {
+          "name": "Preview in_app CRITICAL_LAB_VALUE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{inAppTemplateId}}/preview",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Send test – in_app → 400 PREVIEW_ONLY",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"PREVIEW_ONLY\", () => { const d = pm.response.json(); pm.expect(d.code).to.eql('PREVIEW_ONLY'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{inAppTemplateId}}/test"
+          }
+        },
+        {
+          "name": "Deactivate system in_app template → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{inAppTemplateId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"inactive\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create custom in_app template ✓",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"in_app\",\n  \"code\": \"PM_NOTICE_{{tag}}\",\n  \"name\": \"Ward notice\",\n  \"body\": \"Notice for {{ward_name}}: {{message}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Hospital defaults (section 8)",
+      "item": [
+        {
+          "name": "Get hospital defaults",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"MOD is last in escalation chain\", () => { const d = pm.response.json(); pm.expect(d.data.value.escalation.chain.slice(-1)[0]).to.eql('manager_on_duty'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/hospital-defaults"
+          }
+        },
+        {
+          "name": "Save – partial change (deep merge) ✓",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"changed\", () => { const d = pm.response.json(); pm.expect(d.data.value.billing.free_follow_up_days).to.eql(10); });",
+                  "pm.test(\"rest kept\", () => { const d = pm.response.json(); pm.expect(d.data.value.billing.deposit_alert_percent).to.eql(80); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/hospital-defaults",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billing\": {\n    \"free_follow_up_days\": 10\n  },\n  \"discount_limits_percent\": {\n    \"doctor_opd\": 15\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Save – chain not ending with MOD → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/hospital-defaults",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"escalation\": {\n    \"chain\": [\n      \"assigned_nurse\",\n      \"duty_doctor\"\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Save – invalid shift time → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/hospital-defaults",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shifts\": {\n    \"general_ward\": [\n      {\n        \"start\": \"25:00\",\n        \"end\": \"08:00\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Save – unknown section → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/hospital-defaults",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unknown_section\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reset to factory ✓",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"factory follow-up 7\", () => { const d = pm.response.json(); pm.expect(d.data.value.billing.free_follow_up_days).to.eql(7); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/hospital-defaults/reset"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Plans (section 4)",
+      "item": [
+        {
+          "name": "Create plan – ipd without nursing/housekeeping → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/plans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM Ward {{tag}}\",\n  \"code\": \"PMW{{tag}}\",\n  \"priceMonthly\": 1000,\n  \"priceYearly\": 10000,\n  \"modules\": [\n    \"ipd\"\n  ],\n  \"maxUsers\": 10,\n  \"maxBeds\": 10,\n  \"maxBranches\": 1,\n  \"storageGb\": 5,\n  \"smsCredits\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create plan ✓ (core added, rolesIncluded, modulesCount)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.id; if (v !== undefined && v !== null) pm.collectionVariables.set('plan13Id', String(v)); } catch (e) {}",
+                  "pm.test(\"core modules added\", () => { const d = pm.response.json(); pm.expect(d.data.modules).to.include.members(['registration','opd','billing','reports']); });",
+                  "pm.test(\"nurse in rolesIncluded\", () => { const d = pm.response.json(); pm.expect(d.data.rolesIncluded).to.include('nurse'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/plans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM IPD {{tag}}\",\n  \"code\": \"PMI{{tag}}\",\n  \"priceMonthly\": 5000,\n  \"priceYearly\": 50000,\n  \"trialDays\": 14,\n  \"modules\": [\n    \"ipd\",\n    \"nursing\",\n    \"housekeeping\",\n    \"lab\",\n    \"pharmacy\",\n    \"emergency\"\n  ],\n  \"maxUsers\": 5,\n  \"maxBeds\": 3,\n  \"maxBranches\": 1,\n  \"storageGb\": 5,\n  \"smsCredits\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List plans – rolesIncluded and modulesCount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"fields present\", () => { const d = pm.response.json(); d.data.data.forEach(p => { pm.expect(p).to.have.property('rolesIncluded'); pm.expect(p).to.have.property('modulesCount'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/plans?limit=50"
+          }
+        },
+        {
+          "name": "Sample plans – Clinic, Hospital, Premium (after npm run db:seed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Premium has the 23 modules\", () => { const d = pm.response.json(); const p = d.data.data.find(p => p.code === 'PREMIUM'); pm.expect(p.modulesCount).to.eql(23); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/plans?limit=50"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Hospitals (section 5)",
+      "item": [
+        {
+          "name": "Type defaults – clinic (no ipd)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"no ipd\", () => { const d = pm.response.json(); pm.expect(d.data.modules).to.not.include('ipd'); });",
+                  "pm.test(\"config from hospital_defaults\", () => { const d = pm.response.json(); pm.expect(d.data.config).to.have.property('escalation'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/type-defaults?hospitalType=clinic"
+          }
+        },
+        {
+          "name": "Type defaults – diagnostic_centre (lab + radiology)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"lab and radiology\", () => { const d = pm.response.json(); pm.expect(d.data.modules).to.include.members(['lab','radiology']); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/type-defaults?hospitalType=diagnostic_centre"
+          }
+        },
+        {
+          "name": "Type defaults – unknown type → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/type-defaults?hospitalType=spa"
+          }
+        },
+        {
+          "name": "Create hospital – modules missing dependencies → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"MODULE_DEPENDENCY_ERROR\", () => { const d = pm.response.json(); pm.expect(d.code).to.eql('MODULE_DEPENDENCY_ERROR'); pm.expect(d.errors[0].missing).to.eql(['nursing','housekeeping']); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const t = Math.random().toString(36).slice(2, 8);",
+                  "pm.collectionVariables.set('tagl', t);",
+                  "pm.collectionVariables.set('mobile1', '9' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0'));",
+                  "pm.collectionVariables.set('mobile2', '8' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0'));",
+                  "pm.collectionVariables.set('mobile3', '7' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM Care Hospital {{tag}}\",\n  \"legalName\": \"PM Care Hospital {{tag}} Pvt Ltd\",\n  \"hospitalType\": \"single_speciality\",\n  \"email\": \"pm.bad.{{tagl}}@example.com\",\n  \"phone\": \"{{mobile1}}\",\n  \"addressLine1\": \"12 MG Road\",\n  \"city\": \"Hyderabad\",\n  \"state\": \"Telangana\",\n  \"pincode\": \"500001\",\n  \"subdomain\": \"pm13-bad-{{tagl}}\",\n  \"planId\": \"{{plan13Id}}\",\n  \"billingCycle\": \"monthly\",\n  \"startAsTrial\": true,\n  \"enabledModules\": [\n    \"registration\",\n    \"opd\",\n    \"billing\",\n    \"reports\",\n    \"ipd\"\n  ],\n  \"config\": {\n    \"print\": {\n      \"mode\": \"preprinted\",\n      \"top_margin_mm\": 45\n    }\n  },\n  \"adminName\": \"Dr PM Admin\",\n  \"adminEmail\": \"pm.badadmin.{{tagl}}@example.com\",\n  \"adminMobile\": \"{{mobile2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create hospital ✓ (modules + config copied from hospital_defaults)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.id; if (v !== undefined && v !== null) pm.collectionVariables.set('hospital13Id', String(v)); } catch (e) {}",
+                  "pm.test(\"config copied\", () => { const d = pm.response.json(); pm.expect(d.data.config.escalation.chain.slice(-1)[0]).to.eql('manager_on_duty'); });",
+                  "pm.test(\"override applied\", () => { const d = pm.response.json(); pm.expect(d.data.config.print.mode).to.eql('preprinted'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM Care Hospital {{tag}}\",\n  \"legalName\": \"PM Care Hospital {{tag}} Pvt Ltd\",\n  \"hospitalType\": \"single_speciality\",\n  \"email\": \"pm.hospital.{{tagl}}@example.com\",\n  \"phone\": \"{{mobile1}}\",\n  \"addressLine1\": \"12 MG Road\",\n  \"city\": \"Hyderabad\",\n  \"state\": \"Telangana\",\n  \"pincode\": \"500001\",\n  \"subdomain\": \"pm13-{{tagl}}\",\n  \"planId\": \"{{plan13Id}}\",\n  \"billingCycle\": \"monthly\",\n  \"startAsTrial\": true,\n  \"enabledModules\": [\n    \"registration\",\n    \"opd\",\n    \"billing\",\n    \"reports\",\n    \"ipd\",\n    \"nursing\",\n    \"housekeeping\",\n    \"lab\",\n    \"pharmacy\",\n    \"emergency\"\n  ],\n  \"config\": {\n    \"print\": {\n      \"mode\": \"preprinted\",\n      \"top_margin_mm\": 45\n    }\n  },\n  \"adminName\": \"Dr PM Admin\",\n  \"adminEmail\": \"pm.admin.{{tagl}}@example.com\",\n  \"adminMobile\": \"{{mobile2}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hospital detail – rolesAvailable, onboarding, accessPolicy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"nurse available\", () => { const d = pm.response.json(); pm.expect(d.data.rolesAvailable).to.include('nurse'); });",
+                  "pm.test(\"onboarding 8 items\", () => { const d = pm.response.json(); pm.expect(d.data.onboarding.totalCount).to.eql(8); });",
+                  "pm.test(\"trial: logins allowed\", () => { const d = pm.response.json(); pm.expect(d.data.accessPolicy.nonClinicalLoginsAllowed).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}"
+          }
+        },
+        {
+          "name": "Configuration tab – get",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/config"
+          }
+        },
+        {
+          "name": "Configuration tab – partial update ✓",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"merged\", () => { const d = pm.response.json(); pm.expect(d.data.billing.free_follow_up_days).to.eql(14); pm.expect(d.data.billing.deposit_alert_percent).to.eql(80); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/config",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billing\": {\n    \"free_follow_up_days\": 14\n  },\n  \"vitals_required_by_department\": {\n    \"dermatology\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Configuration tab – invalid print mode → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/config",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"print\": {\n    \"mode\": \"glossy\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Modules tab – removing core → 400 CORE_MODULE_REQUIRED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"CORE_MODULE_REQUIRED\", () => { const d = pm.response.json(); pm.expect(d.code).to.eql('CORE_MODULE_REQUIRED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/modules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabledModules\": [\n    \"registration\",\n    \"lab\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Modules tab – icu_nicu without… ✓ autoRepair adds dependencies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"MOD role now available\", () => { const d = pm.response.json(); pm.expect(d.data.rolesAvailable).to.include('manager_on_duty'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/modules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabledModules\": [\n    \"registration\",\n    \"opd\",\n    \"billing\",\n    \"reports\",\n    \"ipd\",\n    \"nursing\",\n    \"housekeeping\",\n    \"lab\",\n    \"pharmacy\",\n    \"emergency\",\n    \"icu_nicu\",\n    \"mod_operations\"\n  ],\n  \"autoRepair\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Modules tab – back to the starting modules ✓",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"MOD role gone\", () => { const d = pm.response.json(); pm.expect(d.data.rolesAvailable).to.not.include('manager_on_duty'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/modules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabledModules\": [\n    \"registration\",\n    \"opd\",\n    \"billing\",\n    \"reports\",\n    \"ipd\",\n    \"nursing\",\n    \"housekeeping\",\n    \"lab\",\n    \"pharmacy\",\n    \"emergency\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Roles tab – roles + sub-roles with version",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"nurse has charge_nurse, not ICU nurse\", () => { const d = pm.response.json(); const n = d.data.roleTemplates.find(r => r.roleCode === 'nurse'); const s = n.subRoles.map(x => x.roleCode); pm.expect(s).to.include('charge_nurse'); pm.expect(s).to.not.include('staff_nurse_icu'); });",
+                  "pm.test(\"no radiology role\", () => { const d = pm.response.json(); pm.expect(d.data.activeRoles).to.not.include('radiology'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/roles"
+          }
+        },
+        {
+          "name": "Usage tab – before imports (notConnected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"notConnected\", () => { const d = pm.response.json(); pm.expect(d.data.notConnected).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/usage"
+          }
+        },
+        {
+          "name": "Onboarding checklist – before imports",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"8 items\", () => { const d = pm.response.json(); pm.expect(d.data.items.length).to.eql(8); });",
+                  "pm.test(\"in progress\", () => { const d = pm.response.json(); pm.expect(d.data.overallStatus).to.eql('in_progress'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/onboarding"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Data import (section 9)",
+      "item": [
+        {
+          "name": "Import template – staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports/template/staff"
+          }
+        },
+        {
+          "name": "Import template – wards_beds",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports/template/wards_beds"
+          }
+        },
+        {
+          "name": "Import template – price_list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports/template/price_list"
+          }
+        },
+        {
+          "name": "Import template – referral_partners",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports/template/referral_partners"
+          }
+        },
+        {
+          "name": "Upload staff (4 valid, 2 errors)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.importId; if (v !== undefined && v !== null) pm.collectionVariables.set('staffImportId', String(v)); } catch (e) {}",
+                  "pm.test(\"4 valid, 2 failed\", () => { const d = pm.response.json(); pm.expect(d.data.validRows).to.eql(4); pm.expect(d.data.failedRows).to.eql(2); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the previous import runs in the background: wait a moment",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports",
+            "description": "Select docs/postman/files/import-staff-13roles.xlsx in the Body → file field if Postman cannot find it.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "hospitalId",
+                  "value": "{{hospital13Id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "importType",
+                  "value": "staff",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "files/import-staff-13roles.xlsx"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Confirm staff import",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports/{{staffImportId}}/confirm"
+          }
+        },
+        {
+          "name": "Upload wards & beds (3 valid, 2 errors)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.importId; if (v !== undefined && v !== null) pm.collectionVariables.set('bedsImportId', String(v)); } catch (e) {}",
+                  "pm.test(\"3 valid, 2 failed\", () => { const d = pm.response.json(); pm.expect(d.data.validRows).to.eql(3); pm.expect(d.data.failedRows).to.eql(2); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the previous import runs in the background: wait a moment",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports",
+            "description": "Select docs/postman/files/import-wards-beds.xlsx in the Body → file field if Postman cannot find it.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "hospitalId",
+                  "value": "{{hospital13Id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "importType",
+                  "value": "wards_beds",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "files/import-wards-beds.xlsx"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Confirm wards & beds import",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the previous import runs in the background: wait a moment",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports/{{bedsImportId}}/confirm"
+          }
+        },
+        {
+          "name": "Upload price list (5 valid; unknown doctor + bad type fail)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.importId; if (v !== undefined && v !== null) pm.collectionVariables.set('pricesImportId', String(v)); } catch (e) {}",
+                  "pm.test(\"5 valid, 2 failed\", () => { const d = pm.response.json(); pm.expect(d.data.validRows).to.eql(5); pm.expect(d.data.failedRows).to.eql(2); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the previous import runs in the background: wait a moment",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports",
+            "description": "Select docs/postman/files/import-price-list-13roles.xlsx in the Body → file field if Postman cannot find it.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "hospitalId",
+                  "value": "{{hospital13Id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "importType",
+                  "value": "price_list",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "files/import-price-list-13roles.xlsx"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Confirm price list import",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the previous import runs in the background: wait a moment",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports/{{pricesImportId}}/confirm"
+          }
+        },
+        {
+          "name": "Upload referral partners (2 valid; dup mobile + bad type fail)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.importId; if (v !== undefined && v !== null) pm.collectionVariables.set('partnersImportId', String(v)); } catch (e) {}",
+                  "pm.test(\"2 valid, 2 failed\", () => { const d = pm.response.json(); pm.expect(d.data.validRows).to.eql(2); pm.expect(d.data.failedRows).to.eql(2); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the previous import runs in the background: wait a moment",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports",
+            "description": "Select docs/postman/files/import-referral-partners.xlsx in the Body → file field if Postman cannot find it.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "hospitalId",
+                  "value": "{{hospital13Id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "importType",
+                  "value": "referral_partners",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "files/import-referral-partners.xlsx"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Download error file – staff import",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the previous import runs in the background: wait a moment",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports/{{staffImportId}}/errors"
+          }
+        },
+        {
+          "name": "List imports for the hospital",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"completed imports\", () => { const d = pm.response.json(); pm.expect(d.data.data.filter(i => i.status === 'completed').length).to.be.at.least(3); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/imports?hospitalId={{hospital13Id}}"
+          }
+        },
+        {
+          "name": "Usage tab – after imports (users by role, beds by type, beds 100%)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"beds by type\", () => { const d = pm.response.json(); pm.expect(d.data.bedsByType).to.eql({ general: 2, icu: 1 }); });",
+                  "pm.test(\"beds at limit flagged\", () => { const d = pm.response.json(); pm.expect(d.data.nearLimit).to.include('beds'); });",
+                  "pm.test(\"no patient data\", () => { const d = pm.response.json(); pm.expect(JSON.stringify(d)).to.not.include('Arjun'); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the previous import runs in the background: wait a moment",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/usage"
+          }
+        },
+        {
+          "name": "Onboarding checklist – after imports",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"departments and beds done\", () => { const d = pm.response.json(); const i = k => d.data.items.find(x => x.key === k); pm.expect(i('departments_created').done).to.eql(true); pm.expect(i('wards_beds_created').done).to.eql(true); });",
+                  "pm.test(\"roster needs hospital backend\", () => { const d = pm.response.json(); pm.expect(d.data.items.find(x => x.key === 'duty_roster_published').notConnected).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/onboarding"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Dashboard (section 10)",
+      "item": [
+        {
+          "name": "Dashboard – module adoption, by plan, near limits, onboarding incomplete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"adoption keys\", () => { const d = pm.response.json(); ['nursing','icu_nicu','ot','mod_operations','it_management','marketing'].forEach(k => pm.expect(d.data.charts.moduleAdoption).to.have.property(k)); });",
+                  "pm.test(\"by plan + module count\", () => { const d = pm.response.json(); pm.expect(d.data.charts.hospitalsByPlan).to.be.an('array'); pm.expect(d.data.charts.hospitalsByModuleCount).to.be.an('array'); });",
+                  "pm.test(\"this hospital near capacity\", () => { const d = pm.response.json(); pm.expect(d.data.lists.nearCapacity.map(h => h.id)).to.include(pm.collectionVariables.get('hospital13Id')); });",
+                  "pm.test(\"onboarding list \\u2264 10\", () => { const d = pm.response.json(); pm.expect(d.data.lists.onboardingIncomplete.length).to.be.at.most(10); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/dashboard"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Support & suspended status (sections 11, 5g)",
+      "item": [
+        {
+          "name": "Create ticket – category roles_permissions ✓",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.id; if (v !== undefined && v !== null) pm.collectionVariables.set('ticket13Id', String(v)); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/tickets",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hospitalId\": \"{{hospital13Id}}\",\n  \"subject\": \"Charge nurse cannot reassign beds\",\n  \"description\": \"Ward A charge nurse sees the ward board but cannot reassign.\",\n  \"category\": \"roles_permissions\",\n  \"priority\": \"medium\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create ticket – category clinical_workflow ✓",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/tickets",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hospitalId\": \"{{hospital13Id}}\",\n  \"subject\": \"Handover not acknowledged alert\",\n  \"description\": \"Night handover alert reached MOD too early.\",\n  \"category\": \"clinical_workflow\",\n  \"priority\": \"high\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ticket detail – hospital modules and roles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"hospitalContext\", () => { const d = pm.response.json(); pm.expect(d.data.hospitalContext.enabledModules).to.include('nursing'); pm.expect(d.data.hospitalContext.unlockedRoles).to.include('nurse'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/tickets/{{ticket13Id}}"
+          }
+        },
+        {
+          "name": "Suspend the test hospital",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"suspended\",\n  \"reason\": \"Postman test of section 5g\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Suspended – clinical access kept, non-clinical logins blocked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"accessPolicy\", () => { const d = pm.response.json(); pm.expect(d.data.accessPolicy).to.include({ nonClinicalLoginsAllowed: false, clinicalAccessForAdmittedPatients: true }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}"
+          }
+        },
+        {
+          "name": "Reactivate the test hospital",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"reactivated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Audit log",
+      "item": [
+        {
+          "name": "Audit – hospital_defaults changes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/audit-logs?module=settings&limit=10"
+          }
+        },
+        {
+          "name": "Audit – this hospital",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"config update audited\", () => { const d = pm.response.json(); pm.expect((d.data.data ?? d.data).map(a => a.action)).to.include('hospital.config_update'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/audit-logs?hospitalId={{hospital13Id}}&limit=20"
+          }
+        },
+        {
+          "name": "Audit – role template migration rows",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/audit-logs?module=templates&limit=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Existing endpoints not in your collection",
+      "item": [
+        {
+          "name": "Refresh access token (refresh_token cookie)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "try { const v = pm.response.json().data.accessToken; if (v !== undefined && v !== null) pm.collectionVariables.set('accessToken', String(v)); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/auth/refresh"
+          }
+        },
+        {
+          "name": "Hospital admins – list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "try { const v = pm.response.json().data[0].id; if (v !== undefined && v !== null) pm.collectionVariables.set('admin13Id', String(v)); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/admins"
+          }
+        },
+        {
+          "name": "Hospital admins – add second admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/admins",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Second Admin\",\n  \"email\": \"pm.admin2.{{tagl}}@example.com\",\n  \"mobile\": \"{{mobile1}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hospital admins – resend login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/admins/{{admin13Id}}/resend-login"
+          }
+        },
+        {
+          "name": "Hospital – upload logo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/logo",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "logo",
+                  "type": "file",
+                  "src": "files/logo.png"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Invoices – list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices?hospitalId={{hospital13Id}}"
+          }
+        },
+        {
+          "name": "Invoices – create draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.id; if (v !== undefined && v !== null) pm.collectionVariables.set('invoice13Id', String(v)); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hospitalId\": \"{{hospital13Id}}\",\n  \"isDraft\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Invoices – get",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices/{{invoice13Id}}"
+          }
+        },
+        {
+          "name": "Invoices – edit draft (discount needs reason)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices/{{invoice13Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"discount\": 500,\n  \"discountReason\": \"Launch offer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Invoices – issue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices/{{invoice13Id}}/issue"
+          }
+        },
+        {
+          "name": "Invoices – email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices/{{invoice13Id}}/email"
+          }
+        },
+        {
+          "name": "Invoices – reminder",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices/{{invoice13Id}}/reminder"
+          }
+        },
+        {
+          "name": "Invoices – record payment (amount = invoice total)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({ url: pm.variables.replaceIn('{{baseUrl}}/api/v1/superadmin/invoices/{{invoice13Id}}'), header: { Authorization: 'Bearer ' + pm.collectionVariables.get('accessToken') } }, (e, r) => { pm.collectionVariables.set('invoiceTotal', r.json().data.total); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices/{{invoice13Id}}/payment",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentDate\": \"2026-10-05\",\n  \"amount\": {{invoiceTotal}},\n  \"mode\": \"upi\",\n  \"referenceNo\": \"UPI-PM-0001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Onboarding – first invoice paid now done",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"first_invoice_paid\", () => { const d = pm.response.json(); pm.expect(d.data.items.find(x => x.key === 'first_invoice_paid').done).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/hospitals/{{hospital13Id}}/onboarding"
+          }
+        },
+        {
+          "name": "Invoices – generate renewals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices/generate-renewals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"daysAhead\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Invoices – export Excel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/invoices/export"
+          }
+        },
+        {
+          "name": "Masters – deactivate the test procedure",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/procedure/{{procedureId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"inactive\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Masters – edit the test procedure",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/procedure/{{procedureId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"typical_duration_minutes\": 60\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Masters – import drugs (validate)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "try { const v = pm.response.json().data.cacheKey; if (v !== undefined && v !== null) pm.collectionVariables.set('drugCacheKey', String(v)); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/drug/import",
+            "description": "The old sample file may use dosage form names; rows with names instead of codes (TAB, CAP…) now fail.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "files/masters-drug-import.xlsx"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Masters – import drugs (confirm)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/masters/drug/import/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cacheKey\": \"{{drugCacheKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Templates – get one",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{printTemplateId}}"
+          }
+        },
+        {
+          "name": "Templates – duplicate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/templates/{{printTemplateId}}/duplicate"
+          }
+        },
+        {
+          "name": "Tickets – list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/tickets?hospitalId={{hospital13Id}}"
+          }
+        },
+        {
+          "name": "Tickets – assign / change status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/tickets/{{ticket13Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\",\n  \"priority\": \"high\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tickets – request support access",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/tickets/{{ticket13Id}}/access-request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Check role setup\",\n  \"hours\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tickets – revoke support access",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/tickets/{{ticket13Id}}/access-revoke"
+          }
+        },
+        {
+          "name": "Settings – get one card (company)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/company"
+          }
+        },
+        {
+          "name": "Settings – test SMS (no provider → success false)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/sms/test"
+          }
+        },
+        {
+          "name": "Settings – test WhatsApp",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/whatsapp/test"
+          }
+        },
+        {
+          "name": "Settings – test payment gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/payment_gateway/test"
+          }
+        },
+        {
+          "name": "Settings – test ABDM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/settings/abdm/test"
+          }
+        },
+        {
+          "name": "Users – list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/users"
+          }
+        },
+        {
+          "name": "Users – create platform finance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "try { const v = pm.response.json().data.id; if (v !== undefined && v !== null) pm.collectionVariables.set('finUser13Id', String(v)); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM Finance\",\n  \"email\": \"pm.finance.{{tagl}}@example.com\",\n  \"mobile\": \"{{mobile3}}\",\n  \"role\": \"platform_finance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Users – get",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/users/{{finUser13Id}}"
+          }
+        },
+        {
+          "name": "Users – edit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/users/{{finUser13Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM Finance Lead\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Users – unlock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/users/{{finUser13Id}}/unlock"
+          }
+        },
+        {
+          "name": "Users – logout all sessions of user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/users/{{finUser13Id}}/logout-all"
+          }
+        },
+        {
+          "name": "Users – deactivate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/superadmin/users/{{finUser13Id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"inactive\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Password requests – list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/password-requests"
+          }
+        },
+        {
+          "name": "Log out all sessions (run last)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/superadmin/auth/logout-all",
+            "description": "Signs you out everywhere — log in again afterwards."
+          }
+        }
+      ]
+    }
+  ]
+}

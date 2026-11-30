@@ -1,0 +1,3584 @@
+// Prisma schema for HMS Multi-tenant Platform & Hospital Admin Portal
+// PostgreSQL 16 | Super Admin (11 tables + password_reset_requests) + Hospital Admin (16 tables)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── 3. plans ───────────────────────────────────────────────────────────────
+model Plan {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String   @unique @db.VarChar(80)
+  code           String   @unique @db.VarChar(20)
+  description    String?  @db.Text
+  priceMonthly   Decimal  @map("price_monthly") @db.Decimal(12, 2)
+  priceYearly    Decimal  @map("price_yearly") @db.Decimal(12, 2)
+  trialDays      Int      @default(14) @map("trial_days")
+  modules        String[]
+  maxUsers       Int      @map("max_users")
+  maxBeds        Int      @map("max_beds")
+  maxBranches    Int      @map("max_branches")
+  storageGb      Int      @map("storage_gb")
+  smsCredits     Int      @default(0) @map("sms_credits")
+  roleUserCaps   Json     @default("{}") @map("role_user_caps")
+  accessFeatures Json     @default("[\"web_portal\"]") @map("access_features")
+  unlimitedUsers Boolean  @default(false) @map("unlimited_users")
+  status         String   @default("active") @db.VarChar(10)
+  createdBy      String?  @map("created_by") @db.Uuid
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospitals Hospital[]
+  invoices  Invoice[]
+
+  @@map("plans")
+}
+
+// ─── 4. hospitals ────────────────────────────────────────────────────────────
+model Hospital {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                 String    @unique @db.VarChar(12)
+  name                 String    @db.VarChar(150)
+  legalName            String    @map("legal_name") @db.VarChar(200)
+  hospitalType         String    @map("hospital_type") @db.VarChar(30)
+  registrationNo       String?   @map("registration_no") @db.VarChar(60)
+  gstin                String?   @db.VarChar(15)
+  pan                  String?   @db.VarChar(10)
+  email                String    @unique @db.VarChar(160)
+  phone                String    @db.VarChar(15)
+  addressLine1         String    @map("address_line1") @db.VarChar(200)
+  addressLine2         String?   @map("address_line2") @db.VarChar(200)
+  city                 String    @db.VarChar(80)
+  district             String?   @db.VarChar(80)
+  state                String    @db.VarChar(80)
+  pincode              String    @db.Char(6)
+  logoUrl              String?   @map("logo_url") @db.Text
+  subdomain            String    @unique @db.VarChar(63)
+  planId               String    @map("plan_id") @db.Uuid
+  billingCycle         String    @map("billing_cycle") @db.VarChar(10)
+  enabledModules       String[]  @map("enabled_modules")
+  limits               Json
+  config               Json      @default("{}")
+  status               String    @db.VarChar(12)
+  statusReason         String?   @map("status_reason") @db.Text
+  trialEndsAt          DateTime? @map("trial_ends_at") @db.Date
+  subscriptionStartsAt DateTime? @map("subscription_starts_at") @db.Date
+  subscriptionEndsAt   DateTime? @map("subscription_ends_at") @db.Date
+  suspendedAt          DateTime? @map("suspended_at") @db.Timestamptz
+  terminatedAt         DateTime? @map("terminated_at") @db.Timestamptz
+  createdBy            String?   @map("created_by") @db.Uuid
+  updatedBy            String?   @map("updated_by") @db.Uuid
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  plan                  Plan                   @relation(fields: [planId], references: [id])
+  users                 User[]
+  invoices              Invoice[]
+  supportTickets        SupportTicket[]
+  dataImports           DataImport[]
+  passwordResetRequests PasswordResetRequest[]
+
+  // Hospital-side relationships (PART T3.2)
+  locations         Location[]
+  departments       Department[]
+  settings          HospitalSetting[]
+  roles             Role[]
+  parties           Party[]
+  priceItems        PriceItem[]
+  rules             Rule[]
+  approvals         Approval[]
+  coupons           Coupon[]
+  complianceRecords ComplianceRecord[]
+  tasks             Task[]
+  mrdEntries        MrdEntry[]
+  items             Item[]
+  stockDocuments    StockDocument[]
+  stockMovements    StockMovement[]
+  notifications     Notification[]
+  customTemplates   Template[]         @relation("HospitalTemplates")
+  customMasterItems MasterItem[]       @relation("HospitalMasterItems")
+
+  // Core Clinical-Operations Relationships (Reception & Clinical Portals)
+  patients           Patient[]
+  encounters         Encounter[]
+  encounterLocations EncounterLocation[]
+  serviceOrders      ServiceOrder[]
+  charges            Charge[]
+  bills              Bill[]
+  payments           Payment[]
+  cashLedgers        CashLedger[]
+  cashLedgerEntries  CashLedgerEntry[]
+
+  // Doctor Portal Relationships
+  clinicalNotes    ClinicalNote[]
+  diagnoses        Diagnosis[]
+  allergies        Allergy[]
+  medicationOrders MedicationOrder[]
+  observations     Observation[]
+  surgeries        Surgery[]
+  handovers        Handover[]
+  alerts           Alert[]
+  favourites       Favourite[]
+  lastViewed       LastViewed[]
+  accessGrants     AccessGrant[]
+  dutyRosters      DutyRoster[]
+
+  // Nurse Portal Relationships
+  medicationAdministrations MedicationAdministration[]
+  nurseAssignments          NurseAssignment[]
+  patientDevices            PatientDevice[]
+  incidents                 Incident[]
+  controlledDrugRegisters   ControlledDrugRegister[]
+
+  // Laboratory Portal Relationships
+  specimens    Specimen[]
+  labResults   LabResult[]
+  labReports   LabReport[]
+  qcRuns       QcRun[]
+  bloodDonors  BloodDonor[]
+  bloodUnits   BloodUnit[]
+  crossmatches Crossmatch[]
+
+  // Radiology Portal Relationships
+  imagingStudies   ImagingStudy[]
+  radiologyReports RadiologyReport[]
+  obstetricForms   ObstetricForm[]
+  staffDoseRecords StaffDoseRecord[]
+
+  // Pharmacy Portal Relationships
+  dispensations Dispensation[]
+  drugRecalls   DrugRecall[]
+
+  // Accounts Portal Relationships
+  payerCases    PayerCase[]
+  payerInvoices PayerInvoice[]
+  paymentsOut   PaymentOut[]
+  bankItems     BankItem[]
+  accountCloses AccountClose[]
+
+  // HR Portal Relationships
+  employees     Employee[]
+  jobOpenings   JobOpening[]
+  candidates    Candidate[]
+  leaveRequests LeaveRequest[]
+  attendances   Attendance[]
+  payrollRuns   PayrollRun[]
+  payslips      Payslip[]
+
+  // IT Portal Relationships
+  devices           Device[]
+  integrationEvents IntegrationEvent[]
+  downtimeEvents    DowntimeEvent[]
+
+  // MOD Portal Relationships
+  modShifts         ModShift[]
+  modLogEntries     ModLogEntry[]
+
+  // Marketing Portal Relationships
+  fieldDutySessions FieldDutySession[]
+  locationPoints    LocationPoint[]
+  fieldVisits       FieldVisit[]
+  healthCamps       HealthCamp[]
+  leads             Lead[]
+  campaigns         Campaign[]
+  feedbacks         Feedback[]
+
+  @@index([status], name: "idx_hospitals_status")
+  @@index([planId], name: "idx_hospitals_plan")
+  @@map("hospitals")
+}
+
+// ─── 1. users ────────────────────────────────────────────────────────────────
+model User {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId            String?   @map("hospital_id") @db.Uuid
+  name                  String    @db.VarChar(120)
+  email                 String    @db.VarChar(160)
+  mobile                String    @db.VarChar(15)
+  role                  String    @db.VarChar(30)
+  passwordHash          String    @map("password_hash") @db.Text
+  tempPasswordHash      String?   @map("temp_password_hash") @db.Text
+  tempPasswordExpiresAt DateTime? @map("temp_password_expires_at") @db.Timestamptz
+  mustChangePassword    Boolean   @default(true) @map("must_change_password")
+  passwordChangedAt     DateTime? @map("password_changed_at") @db.Timestamptz
+  status                String    @default("active") @db.VarChar(10)
+  failedLoginCount      Int       @default(0) @map("failed_login_count")
+  lockedUntil           DateTime? @map("locked_until") @db.Timestamptz
+  lastLoginAt           DateTime? @map("last_login_at") @db.Timestamptz
+  createdBy             String?   @map("created_by") @db.Uuid
+  updatedBy             String?   @map("updated_by") @db.Uuid
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  // Hospital-side staff additions (PART T3.1)
+  roleId        String?   @map("role_id") @db.Uuid
+  subRole       String?   @map("sub_role") @db.VarChar(50)
+  branchId      String?   @map("branch_id") @db.Uuid
+  departmentId  String?   @map("department_id") @db.Uuid
+  employeeCode  String?   @map("employee_code") @db.VarChar(30)
+  profile       Json      @default("{}")
+  extraAccess   Json      @default("{}") @map("extra_access")
+  loginChannels String[]  @default(["web"]) @map("login_channels")
+  exitDate      DateTime? @map("exit_date") @db.Date
+
+  hospital              Hospital?              @relation(fields: [hospitalId], references: [id])
+  roleRel               Role?                  @relation("UserRole", fields: [roleId], references: [id])
+  branch                Location?              @relation("UserBranch", fields: [branchId], references: [id])
+  department            Department?            @relation("UserDepartment", fields: [departmentId], references: [id])
+  refreshTokens         RefreshToken[]
+  assignedTickets       SupportTicket[]        @relation("AssignedTickets")
+  auditLogs             AuditLog[]             @relation("AuditLogs")
+  passwordResetRequests PasswordResetRequest[]
+
+  // Related hospital operations
+  headedDepartments  Department[]   @relation("DepartmentHead")
+  priceItems         PriceItem[]    @relation("DoctorPriceItem")
+  requestedApprovals Approval[]     @relation("ApprovalRequester")
+  decidedApprovals   Approval[]     @relation("ApprovalDecider")
+  delegatedApprovals Approval[]     @relation("ApprovalDelegatee")
+  issuedCoupons      Coupon[]       @relation("CouponIssuer")
+  assignedTasks      Task[]         @relation("TaskAssignedUser")
+  verifiedTasks      Task[]         @relation("TaskVerifier")
+  notifications      Notification[] @relation("UserNotifications")
+
+  // Core operations relations
+  doctorEncounters Encounter[]    @relation("DoctorEncounter")
+  orderedServices  ServiceOrder[] @relation("ServiceOrderDoctor")
+  doctorCharges    Charge[]       @relation("ChargeDoctor")
+  userCashLedgers  CashLedger[]   @relation("UserCashLedger")
+
+  // Doctor & Clinical relations
+  clinicalNotesAuthored      ClinicalNote[]    @relation("ClinicalNoteAuthor")
+  clinicalNotesCosigned      ClinicalNote[]    @relation("ClinicalNoteCosigner")
+  diagnosesRecorded          Diagnosis[]       @relation("DiagnosisRecordedBy")
+  allergiesVerified          Allergy[]         @relation("AllergyVerifiedBy")
+  allergiesCreated           Allergy[]         @relation("AllergyCreatedBy")
+  medicationOrdersPrescribed MedicationOrder[] @relation("MedicationPrescriber")
+  medicationOrdersEntered    MedicationOrder[] @relation("MedicationEnteredBy")
+  observationsRecorded       Observation[]     @relation("ObservationRecordedBy")
+  surgeriesCreated           Surgery[]         @relation("SurgeryCreatedBy")
+  handoversFrom              Handover[]        @relation("HandoverFromUser")
+  handoversTo                Handover[]        @relation("HandoverToUser")
+  handoversAcknowledged      Handover[]        @relation("HandoverAcknowledgedBy")
+  alertsToUser               Alert[]           @relation("AlertToUser")
+  alertsAcknowledged         Alert[]           @relation("AlertAcknowledgedBy")
+  favourites                 Favourite[]       @relation("UserFavourites")
+  lastViewed                 LastViewed[]      @relation("UserLastViewed")
+  accessGrantsFrom           AccessGrant[]     @relation("AccessGrantFromUser")
+  accessGrantsTo             AccessGrant[]     @relation("AccessGrantToUser")
+  dutyRosters                DutyRoster[]      @relation("DutyRosterUser")
+  dutyRostersCreated         DutyRoster[]      @relation("DutyRosterCreatedBy")
+  serviceOrdersCriticalAck   ServiceOrder[]    @relation("ServiceOrderCriticalAck")
+  serviceOrdersReviewed      ServiceOrder[]    @relation("ServiceOrderReviewed")
+  serviceOrdersConsultTo     ServiceOrder[]    @relation("ServiceOrderConsultTo")
+  revenueEncounters          Encounter[]       @relation("EncounterRevenueDoctor")
+
+  // Nurse Portal relations
+  medAdminsGiven          MedicationAdministration[] @relation("MedAdminGivenBy")
+  medAdminsDoubleChecked  MedicationAdministration[] @relation("MedAdminDoubleCheck")
+  medAdminsWitnessed      MedicationAdministration[] @relation("MedAdminWitness")
+  medAdminsChangeAck      MedicationAdministration[] @relation("MedAdminChangeAck")
+  nurseAssignments        NurseAssignment[]          @relation("NurseAssigned")
+  nurseAssignmentsCreated NurseAssignment[]          @relation("NurseAssigner")
+  devicesInserted         PatientDevice[]            @relation("DeviceInsertedBy")
+  devicesRemoved          PatientDevice[]            @relation("DeviceRemovedBy")
+  incidentsReported       Incident[]                 @relation("IncidentReportedBy")
+  tasksDelegated          Task[]                     @relation("TaskDelegatedFrom")
+
+  // Laboratory Portal relations
+  specimensCollected Specimen[]  @relation("SpecimenCollectedBy")
+  specimensReceived  Specimen[]  @relation("SpecimenReceivedBy")
+  labResultsEntered  LabResult[] @relation("LabResultEnteredBy")
+  labResultsVerified LabResult[] @relation("LabResultVerifiedBy")
+  labReportsApproved LabReport[] @relation("LabReportApprovedBy")
+  qcRunsRun          QcRun[]     @relation("QcRunRunBy")
+  qcRunsAccepted     QcRun[]     @relation("QcRunAcceptedBy")
+
+  // Radiology Portal relations
+  imagingStudiesCheckedIn  ImagingStudy[]    @relation("ImagingStudyCheckedIn")
+  imagingStudiesProtocol   ImagingStudy[]    @relation("ImagingStudyProtocol")
+  imagingStudiesTechnician ImagingStudy[]    @relation("ImagingStudyTechnician")
+  radiologyReportsAuthor   RadiologyReport[] @relation("RadiologyReportAuthor")
+  radiologyReportsSignedBy RadiologyReport[] @relation("RadiologyReportSignedBy")
+  obstetricFormsCompleted  ObstetricForm[]   @relation("ObstetricFormCompletedBy")
+  staffDoseRecords         StaffDoseRecord[] @relation("StaffDoseRecordUser")
+
+  // Pharmacy Portal relations
+  dispensedDispensations Dispensation[] @relation("DispensationDispensedBy")
+  witnessedDispensations Dispensation[] @relation("DispensationWitnessBy")
+  blockedRecalls         DrugRecall[]   @relation("DrugRecallBlockedBy")
+
+  // Accounts Portal relations
+  assignedPayerCases   PayerCase[]    @relation("PayerCaseAssignedUser")
+  paymentsOut          PaymentOut[]   @relation("PaymentOutPayeeUser")
+  accountCloses        AccountClose[] @relation("AccountCloseClosedBy")
+  dayClosedCashLedgers CashLedger[]   @relation("CashLedgerDayClosedBy")
+
+  // HR Portal relations
+  employee             Employee?    @relation("EmployeeUser")
+  requestedJobOpenings JobOpening[] @relation("JobOpeningRequester")
+  approvedJobOpenings  JobOpening[] @relation("JobOpeningApprover")
+  publishedDutyRosters DutyRoster[] @relation("DutyRosterPublisher")
+
+  // IT Portal relations
+  raisedTasks       Task[]          @relation("TaskRaisedBy")
+  declaredDowntimes DowntimeEvent[] @relation("DowntimeDeclarer")
+  endedDowntimes    DowntimeEvent[] @relation("DowntimeEnder")
+
+  // MOD Portal relations
+  assignedAlerts       Alert[]       @relation("AlertAssignedTo")
+  closedAlerts         Alert[]       @relation("AlertClosedBy")
+  assignedIncidents    Incident[]    @relation("IncidentAssignedTo")
+  forwardedApprovals   Approval[]    @relation("ApprovalForwarder")
+  modShifts            ModShift[]    @relation("ModShiftUser")
+  createdModLogEntries ModLogEntry[] @relation("ModLogCreator")
+
+  // Marketing Portal relations
+  fieldDutySessions    FieldDutySession[] @relation("FieldDutyUser")
+  locationPoints       LocationPoint[]    @relation("UserLocationPoints")
+  fieldVisits          FieldVisit[]       @relation("FieldVisitUser")
+  assignedLeads        Lead[]             @relation("LeadAssignee")
+
+  @@index([hospitalId], name: "idx_users_hospital")
+  @@index([hospitalId, role], name: "idx_users_hospital_role")
+  @@index([hospitalId, branchId], name: "idx_users_hospital_branch")
+  @@map("users")
+}
+
+// ─── 2. refresh_tokens ───────────────────────────────────────────────────────
+model RefreshToken {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash") @db.Char(64)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  replacedBy String?   @map("replaced_by") @db.Uuid
+  ip         String?   @db.VarChar(45)
+  userAgent  String?   @map("user_agent") @db.Text
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], name: "idx_refresh_user")
+  @@map("refresh_tokens")
+}
+
+// ─── 5. invoices ─────────────────────────────────────────────────────────────
+model Invoice {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoiceNo        String    @unique @map("invoice_no") @db.VarChar(30)
+  hospitalId       String    @map("hospital_id") @db.Uuid
+  planId           String    @map("plan_id") @db.Uuid
+  billingCycle     String    @map("billing_cycle") @db.VarChar(10)
+  periodFrom       DateTime  @map("period_from") @db.Date
+  periodTo         DateTime  @map("period_to") @db.Date
+  amount           Decimal   @db.Decimal(12, 2)
+  discount         Decimal   @default(0) @db.Decimal(12, 2)
+  discountReason   String?   @map("discount_reason") @db.Text
+  taxableAmount    Decimal   @map("taxable_amount") @db.Decimal(12, 2)
+  gstPercent       Decimal   @map("gst_percent") @db.Decimal(5, 2)
+  cgst             Decimal   @default(0) @db.Decimal(12, 2)
+  sgst             Decimal   @default(0) @db.Decimal(12, 2)
+  igst             Decimal   @default(0) @db.Decimal(12, 2)
+  total            Decimal   @db.Decimal(12, 2)
+  status           String    @default("draft") @db.VarChar(10)
+  issueDate        DateTime? @map("issue_date") @db.Date
+  dueDate          DateTime? @map("due_date") @db.Date
+  notes            String?   @db.Text
+  paidAt           DateTime? @map("paid_at") @db.Timestamptz
+  paymentMode      String?   @map("payment_mode") @db.VarChar(20)
+  paymentReference String?   @map("payment_reference") @db.VarChar(100)
+  paymentRemarks   String?   @map("payment_remarks") @db.Text
+  gatewayOrderId   String?   @map("gateway_order_id") @db.VarChar(100)
+  cancelledReason  String?   @map("cancelled_reason") @db.Text
+  remindersSent    Int       @default(0) @map("reminders_sent")
+  lastReminderAt   DateTime? @map("last_reminder_at") @db.Timestamptz
+  createdBy        String?   @map("created_by") @db.Uuid
+  updatedBy        String?   @map("updated_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  plan     Plan     @relation(fields: [planId], references: [id])
+
+  @@index([hospitalId], name: "idx_invoices_hospital")
+  @@index([status, dueDate], name: "idx_invoices_status_due")
+  @@map("invoices")
+}
+
+// ─── 6. master_items ─────────────────────────────────────────────────────────
+model MasterItem {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId String?  @map("hospital_id") @db.Uuid
+  masterType String   @map("master_type") @db.VarChar(20)
+  code       String   @db.VarChar(30)
+  name       String   @db.VarChar(250)
+  data       Json     @default("{}")
+  status     String   @default("active") @db.VarChar(10)
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital? @relation("HospitalMasterItems", fields: [hospitalId], references: [id])
+
+  @@index([masterType, name], name: "idx_master_type_name")
+  @@index([masterType, code, hospitalId], name: "idx_master_type_code_hospital")
+  @@map("master_items")
+}
+
+// ─── 7. templates ────────────────────────────────────────────────────────────
+model Template {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String?  @map("hospital_id") @db.Uuid
+  type          String   @db.VarChar(10)
+  code          String   @db.VarChar(50)
+  name          String   @db.VarChar(120)
+  subject       String?  @db.VarChar(200)
+  body          String   @db.Text
+  variables     String[] @default([])
+  dltTemplateId      String?    @map("dlt_template_id") @db.VarChar(50)
+  providerTemplateId String?    @map("provider_template_id") @db.VarChar(100)
+  category           String     @default("system") @db.VarChar(30)
+  isSystem           Boolean    @default(false) @map("is_system")
+  status             String     @default("active") @db.VarChar(10)
+  createdBy          String?    @map("created_by") @db.Uuid
+  updatedBy          String?    @map("updated_by") @db.Uuid
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital  Hospital?  @relation("HospitalTemplates", fields: [hospitalId], references: [id])
+  campaigns Campaign[] @relation("CampaignTemplate")
+
+  @@index([code, hospitalId], name: "idx_templates_code_hospital")
+  @@map("templates")
+}
+
+// ─── 8. support_tickets ──────────────────────────────────────────────────────
+model SupportTicket {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketNo          String    @unique @map("ticket_no") @db.VarChar(20)
+  hospitalId        String    @map("hospital_id") @db.Uuid
+  subject           String    @db.VarChar(200)
+  description       String    @db.Text
+  category          String    @db.VarChar(20)
+  priority          String    @db.VarChar(10)
+  status            String    @default("open") @db.VarChar(25)
+  assignedTo        String?   @map("assigned_to") @db.Uuid
+  raisedByName      String?   @map("raised_by_name") @db.VarChar(120)
+  raisedByContact   String?   @map("raised_by_contact") @db.VarChar(160)
+  attachments       Json      @default("[]")
+  messages          Json      @default("[]")
+  slaDueAt          DateTime  @map("sla_due_at") @db.Timestamptz
+  resolvedAt        DateTime? @map("resolved_at") @db.Timestamptz
+  closedAt          DateTime? @map("closed_at") @db.Timestamptz
+  accessStatus      String    @default("none") @map("access_status") @db.VarChar(10)
+  accessReason      String?   @map("access_reason") @db.Text
+  accessHours       Int?      @map("access_hours")
+  accessRequestedBy String?   @map("access_requested_by") @db.Uuid
+  accessRequestedAt DateTime? @map("access_requested_at") @db.Timestamptz
+  accessDecidedBy   String?   @map("access_decided_by") @db.Uuid
+  accessDecidedAt   DateTime? @map("access_decided_at") @db.Timestamptz
+  accessExpiresAt   DateTime? @map("access_expires_at") @db.Timestamptz
+  hospitalTaskId    String?   @map("hospital_task_id") @db.Uuid
+  raisedByRole      String?   @map("raised_by_role") @db.VarChar(30)
+  createdBy         String?   @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital        Hospital        @relation(fields: [hospitalId], references: [id])
+  assignee        User?           @relation("AssignedTickets", fields: [assignedTo], references: [id])
+  linkedTasks     Task[]          @relation("TaskPlatformTicket")
+  linkedDowntimes DowntimeEvent[] @relation("DowntimePlatformTicket")
+
+  @@index([hospitalId], name: "idx_tickets_hospital")
+  @@index([status, priority], name: "idx_tickets_status")
+  @@map("support_tickets")
+}
+
+// ─── 9. data_imports ─────────────────────────────────────────────────────────
+model DataImport {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  importNo     String    @unique @map("import_no") @db.VarChar(20)
+  hospitalId   String    @map("hospital_id") @db.Uuid
+  importType   String    @map("import_type") @db.VarChar(20)
+  fileName     String    @map("file_name") @db.VarChar(255)
+  fileUrl      String    @map("file_url") @db.Text
+  totalRows    Int       @default(0) @map("total_rows")
+  validRows    Int       @default(0) @map("valid_rows")
+  failedRows   Int       @default(0) @map("failed_rows")
+  importedRows Int       @default(0) @map("imported_rows")
+  errorFileUrl String?   @map("error_file_url") @db.Text
+  status       String    @default("uploaded") @db.VarChar(12)
+  createdBy    String    @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  completedAt  DateTime? @map("completed_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+
+  @@map("data_imports")
+}
+
+// ─── 10. platform_settings ───────────────────────────────────────────────────
+model PlatformSetting {
+  key       String   @id @db.VarChar(40)
+  value     Json
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_settings")
+}
+
+// ─── 11. audit_logs ──────────────────────────────────────────────────────────
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  userId     String?  @map("user_id") @db.Uuid
+  userRole   String?  @map("user_role") @db.VarChar(30)
+  hospitalId String?  @map("hospital_id") @db.Uuid
+  action     String   @db.VarChar(60)
+  module     String   @db.VarChar(40)
+  entityId   String?  @map("entity_id") @db.VarChar(60)
+  oldValues  Json?    @map("old_values")
+  newValues  Json?    @map("new_values")
+  ip         String?  @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User? @relation("AuditLogs", fields: [userId], references: [id])
+
+  @@index([createdAt(sort: Desc)], name: "idx_audit_created")
+  @@index([userId], name: "idx_audit_user")
+  @@index([hospitalId], name: "idx_audit_hospital")
+  @@index([action], name: "idx_audit_action")
+  @@map("audit_logs")
+}
+
+// ─── 12. password_reset_requests ─────────────────────────────────────────────
+model PasswordResetRequest {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  hospitalId       String    @map("hospital_id") @db.Uuid
+  status           String    @default("pending") @db.VarChar(10)
+  requestIp        String?   @map("request_ip") @db.VarChar(45)
+  requestUserAgent String?   @map("request_user_agent") @db.Text
+  decidedBy        String?   @map("decided_by") @db.Uuid
+  decidedAt        DateTime? @map("decided_at") @db.Timestamptz
+  rejectReason     String?   @map("reject_reason") @db.Text
+  emailSent        Boolean?  @map("email_sent")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+
+  @@index([status, createdAt], name: "idx_pwreq_status")
+  @@index([hospitalId], name: "idx_pwreq_hospital")
+  @@map("password_reset_requests")
+}
+
+// =============================================================================
+// HOSPITAL ADMIN PORTAL MODELS (PART T3.2 - EXACTLY 16 NEW TABLES)
+// =============================================================================
+
+// ─── 1. locations ────────────────────────────────────────────────────────────
+model Location {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId   String    @map("hospital_id") @db.Uuid
+  parentId     String?   @map("parent_id") @db.Uuid
+  branchId     String?   @map("branch_id") @db.Uuid
+  locationType String    @map("location_type") @db.VarChar(15)
+  code         String    @db.VarChar(30)
+  name         String    @db.VarChar(120)
+  attributes   Json      @default("{}")
+  bedStatus    String?   @map("bed_status") @db.VarChar(10)
+  bedStatusAt  DateTime? @map("bed_status_at") @db.Timestamptz
+  blockReason  String?   @map("block_reason") @db.VarChar(30)
+  blockUntil   DateTime? @map("block_until") @db.Date
+  status       String    @default("active") @db.VarChar(10)
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital        Hospital   @relation(fields: [hospitalId], references: [id])
+  parent          Location?  @relation("LocationHierarchy", fields: [parentId], references: [id])
+  children        Location[] @relation("LocationHierarchy")
+  branch          Location?  @relation("BranchHierarchy", fields: [branchId], references: [id])
+  branchLocations Location[] @relation("BranchHierarchy")
+
+  // Foreign relationships
+  users             User[]             @relation("UserBranch")
+  departments       Department[]
+  approvals         Approval[]
+  complianceRecords ComplianceRecord[]
+  branchTasks       Task[]             @relation("TaskBranch")
+  locationTasks     Task[]             @relation("TaskLocation")
+  mrdEntries        MrdEntry[]
+  stockDocBranches  StockDocument[]    @relation("StockDocBranch")
+  stockDocFromLocs  StockDocument[]    @relation("StockDocFromLoc")
+  stockDocToLocs    StockDocument[]    @relation("StockDocToLoc")
+  stockMovements    StockMovement[]
+
+  // Core operations relations
+  branchEncounters   Encounter[]         @relation("EncounterBranch")
+  bedEncounters      Encounter[]         @relation("EncounterCurrentBed")
+  encounterLocations EncounterLocation[] @relation("LocationEncounterLocations")
+  branchBills        Bill[]              @relation("BillBranch")
+  counterBills       Bill[]              @relation("BillCounter")
+  counterPayments    Payment[]           @relation("PaymentCounter")
+  counterCashLedgers CashLedger[]        @relation("CashLedgerCounter")
+  otSurgeries        Surgery[]           @relation("SurgeryOtRoom")
+
+  // Nurse Portal relations
+  nurseAssignmentWards NurseAssignment[]        @relation("NurseAssignmentWard")
+  incidentBranches     Incident[]               @relation("IncidentBranch")
+  incidentLocations    Incident[]               @relation("IncidentLocation")
+  controlledDrugWards  ControlledDrugRegister[] @relation("ControlledDrugWard")
+
+  // Laboratory Portal relations
+  specimenBranches Specimen[] @relation("SpecimenBranch")
+
+  // Radiology Portal relations
+  imagingStudyBranches ImagingStudy[] @relation("ImagingStudyBranch")
+  imagingStudyRooms    ImagingStudy[] @relation("ImagingStudyRoom")
+
+  // Pharmacy Portal relations
+  dispensationBranches Dispensation[] @relation("DispensationBranch")
+  dispensationStores   Dispensation[] @relation("DispensationStore")
+
+  // Accounts Portal relations
+  payerCaseBranches    PayerCase[]    @relation("PayerCaseBranch")
+  accountCloseBranches AccountClose[] @relation("AccountCloseBranch")
+  cashLedgers          CashLedger[]   @relation("CashLedgerBranch")
+
+  // HR Portal relations
+  employees   Employee[]   @relation("EmployeeBranch")
+  jobOpenings JobOpening[] @relation("JobOpeningBranch")
+  payrollRuns PayrollRun[] @relation("PayrollRunBranch")
+
+  // IT Portal relations
+  deviceBranches   Device[]        @relation("DeviceBranch")
+  deviceLocations  Device[]        @relation("DeviceLocation")
+  downtimeBranches DowntimeEvent[] @relation("DowntimeBranch")
+
+  // MOD Portal relations
+  modShiftBranches ModShift[]    @relation("ModShiftBranch")
+  modLogBranches   ModLogEntry[] @relation("ModLogBranch")
+  modLogLocations  ModLogEntry[] @relation("ModLogLocation")
+
+  // Marketing Portal relations
+  fieldDutyBranches FieldDutySession[] @relation("FieldDutyBranch")
+  feedbackWards     Feedback[]         @relation("FeedbackWard")
+
+  @@unique([hospitalId, locationType, code])
+  @@index([hospitalId, locationType, branchId])
+  @@index([hospitalId, parentId])
+  @@map("locations")
+}
+
+// ─── 2. departments ──────────────────────────────────────────────────────────
+model Department {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String   @map("hospital_id") @db.Uuid
+  branchId       String?  @map("branch_id") @db.Uuid
+  code           String   @db.VarChar(30)
+  name           String   @db.VarChar(120)
+  deptType       String   @map("dept_type") @db.VarChar(12)
+  specialityCode String?  @map("speciality_code") @db.VarChar(30)
+  headUserId     String?  @map("head_user_id") @db.Uuid
+  vitalsRequired Boolean  @default(true) @map("vitals_required")
+  status         String   @default("active") @db.VarChar(10)
+  createdBy      String?  @map("created_by") @db.Uuid
+  updatedBy      String?  @map("updated_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital          Hospital           @relation(fields: [hospitalId], references: [id])
+  branch            Location?          @relation(fields: [branchId], references: [id])
+  headUser          User?              @relation("DepartmentHead", fields: [headUserId], references: [id])
+  users             User[]             @relation("UserDepartment")
+  priceItems        PriceItem[]
+  complianceRecords ComplianceRecord[]
+  stockDocuments    StockDocument[]
+  encounters        Encounter[]        @relation("DepartmentEncounter")
+  favourites        Favourite[]        @relation("DepartmentFavourites")
+  jobOpenings       JobOpening[]       @relation("JobOpeningDepartment")
+  incidents         Incident[]
+  feedbacks         Feedback[]         @relation("FeedbackDepartment")
+
+  @@unique([hospitalId, code])
+  @@map("departments")
+}
+
+// ─── 3. hospital_settings ────────────────────────────────────────────────────
+model HospitalSetting {
+  hospitalId String   @map("hospital_id") @db.Uuid
+  section    String   @db.VarChar(30)
+  value      Json
+  version    Int      @default(1)
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+
+  @@id([hospitalId, section])
+  @@map("hospital_settings")
+}
+
+// ─── 4. roles ────────────────────────────────────────────────────────────────
+model Role {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String   @map("hospital_id") @db.Uuid
+  code            String   @db.VarChar(50)
+  name            String   @db.VarChar(100)
+  baseRoleCode    String   @map("base_role_code") @db.VarChar(30)
+  subRoleCode     String?  @map("sub_role_code") @db.VarChar(50)
+  isCustom        Boolean  @default(false) @map("is_custom")
+  templateVersion Int?     @map("template_version")
+  description     String?  @db.Text
+  permissions     Json     @default("{}")
+  status          String   @default("active") @db.VarChar(10)
+  createdBy       String?  @map("created_by") @db.Uuid
+  updatedBy       String?  @map("updated_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  users    User[]   @relation("UserRole")
+
+  @@unique([hospitalId, code])
+  @@map("roles")
+}
+
+// ─── 5. parties ──────────────────────────────────────────────────────────────
+model Party {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId String   @map("hospital_id") @db.Uuid
+  partyType  String   @map("party_type") @db.VarChar(25)
+  code       String   @db.VarChar(30)
+  name       String   @db.VarChar(150)
+  gstin      String?  @db.VarChar(15)
+  contact    Json     @default("{}")
+  attributes Json     @default("{}")
+  paymentEnc   String?  @map("payment_enc") @db.Text
+  paymentLast4 String?  @map("payment_last4") @db.VarChar(4)
+  status     String   @default("active") @db.VarChar(10)
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital       Hospital        @relation(fields: [hospitalId], references: [id])
+  priceItems     PriceItem[]
+  stockDocuments StockDocument[]
+
+  // Accounts Portal relations
+  encounters    Encounter[]    @relation("EncounterPayerParty")
+  bills         Bill[]         @relation("BillPayerParty")
+  payerCases    PayerCase[]    @relation("PayerPartyCases")
+  tpaPayerCases PayerCase[]    @relation("TpaPartyCases")
+  payerInvoices PayerInvoice[] @relation("PayerInvoiceParty")
+  paymentsOut   PaymentOut[]   @relation("PaymentOutPayeeParty")
+
+  // Marketing Portal relations
+  fieldVisits FieldVisit[] @relation("PartnerFieldVisits")
+
+  @@unique([hospitalId, partyType, code])
+  @@map("parties")
+}
+
+// ─── 6. price_items ──────────────────────────────────────────────────────────
+model PriceItem {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  priceType     String    @map("price_type") @db.VarChar(20)
+  itemCode      String    @map("item_code") @db.VarChar(40)
+  name          String    @db.VarChar(200)
+  departmentId  String?   @map("department_id") @db.Uuid
+  doctorUserId  String?   @map("doctor_user_id") @db.Uuid
+  bedTypeCode   String?   @map("bed_type_code") @db.VarChar(30)
+  partyId       String?   @map("party_id") @db.Uuid
+  amount        Decimal   @db.Decimal(12, 2)
+  gstPercent    Decimal   @default(0) @map("gst_percent") @db.Decimal(5, 2)
+  attributes    Json      @default("{}")
+  effectiveFrom DateTime  @map("effective_from") @db.Date
+  effectiveTo   DateTime? @map("effective_to") @db.Date
+  version       Int       @default(1)
+  status        String    @default("active") @db.VarChar(10)
+  createdBy     String?   @map("created_by") @db.Uuid
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital         Hospital    @relation(fields: [hospitalId], references: [id])
+  department       Department? @relation(fields: [departmentId], references: [id])
+  doctorUser       User?       @relation("DoctorPriceItem", fields: [doctorUserId], references: [id])
+  party            Party?      @relation(fields: [partyId], references: [id])
+  charges          Charge[]    @relation("PriceItemCharges")
+  packageSurgeries Surgery[]   @relation("SurgeryPackagePriceItem")
+
+  @@index([hospitalId, priceType, itemCode, partyId, doctorUserId, effectiveFrom])
+  @@map("price_items")
+}
+
+// ─── 7. rules ────────────────────────────────────────────────────────────────
+model Rule {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  ruleType      String    @map("rule_type") @db.VarChar(20)
+  subjectType   String    @map("subject_type") @db.VarChar(15)
+  subjectId     String?   @map("subject_id") @db.VarChar(60)
+  periodMonth   DateTime? @map("period_month") @db.Date
+  params        Json
+  effectiveFrom DateTime  @default(now()) @map("effective_from") @db.Date
+  effectiveTo   DateTime? @map("effective_to") @db.Date
+  status        String    @default("active") @db.VarChar(10)
+  createdBy     String?   @map("created_by") @db.Uuid
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  coupons  Coupon[]
+
+  @@index([hospitalId, ruleType, subjectType, subjectId])
+  @@map("rules")
+}
+
+// ─── 8. approvals ────────────────────────────────────────────────────────────
+model Approval {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String    @map("hospital_id") @db.Uuid
+  branchId        String?   @map("branch_id") @db.Uuid
+  approvalNo      String    @map("approval_no") @db.VarChar(20)
+  approvalType    String    @map("approval_type") @db.VarChar(25)
+  sourceType      String    @map("source_type") @db.VarChar(30)
+  sourceId        String?   @map("source_id") @db.Uuid
+  amount          Decimal?  @db.Decimal(12, 2)
+  reason          String    @db.Text
+  payload         Json      @default("{}")
+  requestedBy     String    @map("requested_by") @db.Uuid
+  requestedRole   String    @map("requested_role") @db.VarChar(50)
+  requestedAt     DateTime  @default(now()) @map("requested_at") @db.Timestamptz
+  status          String    @default("pending") @db.VarChar(15)
+  decidedBy       String?   @map("decided_by") @db.Uuid
+  decidedRole     String?   @map("decided_role") @db.VarChar(50)
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz
+  decisionComment String?   @map("decision_comment") @db.Text
+  delegatedTo     String?   @map("delegated_to") @db.Uuid
+  delegatedUntil  DateTime? @map("delegated_until") @db.Timestamptz
+  forwardedById   String?   @map("forwarded_by") @db.Uuid
+  forwardedAt     DateTime? @map("forwarded_at") @db.Timestamptz
+  forwardReason   String?   @map("forward_reason") @db.Text
+  decidedOutOfHours Boolean @default(false) @map("decided_out_of_hours")
+
+  hospital       Hospital        @relation(fields: [hospitalId], references: [id])
+  branch         Location?       @relation(fields: [branchId], references: [id])
+  requester      User            @relation("ApprovalRequester", fields: [requestedBy], references: [id])
+  decider        User?           @relation("ApprovalDecider", fields: [decidedBy], references: [id])
+  delegatee      User?           @relation("ApprovalDelegatee", fields: [delegatedTo], references: [id])
+  forwarder      User?           @relation("ApprovalForwarder", fields: [forwardedById], references: [id])
+  stockDocuments StockDocument[]
+
+  // Core operations approval relations
+  discountCharges   Charge[]          @relation("ChargeDiscountApproval")
+  cancelBills       Bill[]            @relation("BillCancelApproval")
+  refundPayments    Payment[]         @relation("PaymentRefundApproval")
+  differenceLedgers CashLedger[]      @relation("CashLedgerDifferenceApproval")
+  entryApprovals    CashLedgerEntry[] @relation("CashLedgerEntryApproval")
+
+  // Accounts Portal relations
+  payerCases  PayerCase[]  @relation("PayerCaseWriteOffApproval")
+  paymentsOut PaymentOut[] @relation("PaymentOutApproval")
+
+  @@unique([hospitalId, approvalNo])
+  @@index([hospitalId, status, approvalType])
+  @@map("approvals")
+}
+
+// ─── 9. coupons ──────────────────────────────────────────────────────────────
+model Coupon {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId          String   @map("hospital_id") @db.Uuid
+  code                String   @db.VarChar(20)
+  ruleId              String?  @map("rule_id") @db.Uuid
+  couponType          String   @map("coupon_type") @db.VarChar(15)
+  patientId           String?  @map("patient_id") @db.Uuid
+  patientName         String   @map("patient_name") @db.VarChar(120)
+  valueType           String   @map("value_type") @db.VarChar(10)
+  value               Decimal  @db.Decimal(12, 2)
+  maxValue            Decimal? @map("max_value") @db.Decimal(12, 2)
+  services            String[]
+  validFrom           DateTime @map("valid_from") @db.Date
+  validTill           DateTime @map("valid_till") @db.Date
+  usesAllowed         Int      @default(1) @map("uses_allowed")
+  usesCount           Int      @default(0) @map("uses_count")
+  referralOfPatientId String?  @map("referral_of_patient_id") @db.Uuid
+  issuedBy            String?  @map("issued_by") @db.Uuid
+  issueReason         String?  @map("issue_reason") @db.Text
+  usedOn              Json     @default("[]") @map("used_on")
+  status              String   @default("active") @db.VarChar(10)
+  cancelReason        String?  @map("cancel_reason") @db.Text
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  rule     Rule?    @relation(fields: [ruleId], references: [id])
+  issuer   User?    @relation("CouponIssuer", fields: [issuedBy], references: [id])
+  charges  Charge[] @relation("CouponCharges")
+
+  @@unique([hospitalId, code])
+  @@map("coupons")
+}
+
+// ─── 10. compliance_records ──────────────────────────────────────────────────
+model ComplianceRecord {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId       String    @map("hospital_id") @db.Uuid
+  branchId         String?   @map("branch_id") @db.Uuid
+  recordType       String    @map("record_type") @db.VarChar(10)
+  recordNo         String    @map("record_no") @db.VarChar(20)
+  category         String?   @db.VarChar(10)
+  authority        String?   @db.VarChar(40)
+  departmentId     String?   @map("department_id") @db.Uuid
+  area             String?   @db.VarChar(120)
+  title            String    @db.VarChar(200)
+  inspector        Json      @default("{}")
+  eventDate        DateTime? @map("event_date") @db.Date
+  checklistCode    String?   @map("checklist_code") @db.VarChar(30)
+  checklistAnswers Json      @default("[]") @map("checklist_answers")
+  scorePercent     Decimal?  @map("score_percent") @db.Decimal(5, 2)
+  result           String?   @db.VarChar(25)
+  findings         Json      @default("[]")
+  licenceNumber    String?   @map("licence_number") @db.VarChar(60)
+  expiryDate       DateTime? @map("expiry_date") @db.Date
+  nextDueDate      DateTime? @map("next_due_date") @db.Date
+  reminderDays     Int[]     @default([30, 7, 1]) @map("reminder_days")
+  attachments      Json      @default("[]")
+  status           String    @default("open") @db.VarChar(10)
+  createdBy        String?   @map("created_by") @db.Uuid
+  updatedBy        String?   @map("updated_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital   Hospital    @relation(fields: [hospitalId], references: [id])
+  branch     Location?   @relation(fields: [branchId], references: [id])
+  department Department? @relation(fields: [departmentId], references: [id])
+
+  @@unique([hospitalId, recordNo])
+  @@map("compliance_records")
+}
+
+// ─── 11. tasks ───────────────────────────────────────────────────────────────
+model Task {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId       String    @map("hospital_id") @db.Uuid
+  branchId         String?   @map("branch_id") @db.Uuid
+  taskNo           String    @map("task_no") @db.VarChar(20)
+  taskType         String    @map("task_type") @db.VarChar(25)
+  sourceType       String?   @map("source_type") @db.VarChar(30)
+  sourceId         String?   @map("source_id") @db.Uuid
+  locationId       String?   @map("location_id") @db.Uuid
+  patientId        String?   @map("patient_id") @db.Uuid
+  encounterId      String?   @map("encounter_id") @db.Uuid
+  serviceOrderId   String?   @map("service_order_id") @db.Uuid
+  carePlanNoteId   String?   @map("care_plan_note_id") @db.Uuid
+  title            String    @db.VarChar(200)
+  details          Json      @default("{}")
+  priority         String    @default("normal") @db.VarChar(8)
+  assignedUserId   String?   @map("assigned_user_id") @db.Uuid
+  assignedRoleCode String?   @map("assigned_role_code") @db.VarChar(50)
+  dueAt            DateTime? @map("due_at") @db.Timestamptz
+  startedAt        DateTime? @map("started_at") @db.Timestamptz
+  completedAt      DateTime? @map("completed_at") @db.Timestamptz
+  verifiedBy       String?   @map("verified_by") @db.Uuid
+  verifiedAt       DateTime? @map("verified_at") @db.Timestamptz
+  status           String    @default("pending") @db.VarChar(25)
+  proof            Json      @default("[]")
+  comment          String?   @db.Text
+  notDoneReason    String?   @map("not_done_reason") @db.Text
+  carriedOverCount Int       @default(0) @map("carried_over_count")
+  delegatedFrom    String?   @map("delegated_from") @db.Uuid
+  raisedBy         String?   @map("raised_by") @db.Uuid
+  category         String?   @db.VarChar(20)
+  deviceId         String?   @map("device_id") @db.Uuid
+  thread           Json      @default("[]")
+  platformTicketId String?   @map("platform_ticket_id") @db.Uuid
+  responseDueAt    DateTime? @map("response_due_at") @db.Timestamptz
+  resolvedAt       DateTime? @map("resolved_at") @db.Timestamptz
+  resolution       String?   @db.Text
+  autoCloseAt      DateTime? @map("auto_close_at") @db.Timestamptz
+  createdBy        String?   @map("created_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital       Hospital       @relation(fields: [hospitalId], references: [id])
+  branch         Location?      @relation("TaskBranch", fields: [branchId], references: [id])
+  location       Location?      @relation("TaskLocation", fields: [locationId], references: [id])
+  patient        Patient?       @relation(fields: [patientId], references: [id])
+  encounter      Encounter?     @relation(fields: [encounterId], references: [id])
+  serviceOrder   ServiceOrder?  @relation(fields: [serviceOrderId], references: [id])
+  carePlanNote   ClinicalNote?  @relation("TaskCarePlanNote", fields: [carePlanNoteId], references: [id])
+  assignedUser   User?          @relation("TaskAssignedUser", fields: [assignedUserId], references: [id])
+  verifier       User?          @relation("TaskVerifier", fields: [verifiedBy], references: [id])
+  delegator      User?          @relation("TaskDelegatedFrom", fields: [delegatedFrom], references: [id])
+  raiser         User?          @relation("TaskRaisedBy", fields: [raisedBy], references: [id])
+  device         Device?        @relation("DeviceTasks", fields: [deviceId], references: [id])
+  platformTicket SupportTicket? @relation("TaskPlatformTicket", fields: [platformTicketId], references: [id])
+
+  // Marketing Portal relations
+  leadAppointments Lead[] @relation("LeadAppointmentTask")
+
+  @@unique([hospitalId, taskNo])
+  @@index([hospitalId, taskType, status, dueAt])
+  @@index([hospitalId, encounterId, status, dueAt])
+  @@index([hospitalId, taskType, status, priority, responseDueAt])
+  @@map("tasks")
+}
+
+// ─── 12. mrd_entries ─────────────────────────────────────────────────────────
+model MrdEntry {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId  String   @map("hospital_id") @db.Uuid
+  branchId    String?  @map("branch_id") @db.Uuid
+  entryType   String   @map("entry_type") @db.VarChar(15)
+  entryNo     String   @map("entry_no") @db.VarChar(20)
+  patientId   String?  @map("patient_id") @db.Uuid
+  admissionId String?  @map("admission_id") @db.Uuid
+  restricted  Boolean  @default(false)
+  data        Json     @default("{}")
+  attachments Json     @default("[]")
+  status      String   @default("open") @db.VarChar(12)
+  legalHold   Boolean  @default(false) @map("legal_hold")
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedBy   String?  @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital  @relation(fields: [hospitalId], references: [id])
+  branch   Location? @relation(fields: [branchId], references: [id])
+
+  @@unique([hospitalId, entryNo])
+  @@map("mrd_entries")
+}
+
+// ─── 13. items ───────────────────────────────────────────────────────────────
+model Item {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String   @map("hospital_id") @db.Uuid
+  itemType      String   @map("item_type") @db.VarChar(10)
+  code          String   @db.VarChar(40)
+  name          String   @db.VarChar(200)
+  category      String   @db.VarChar(40)
+  unit          String   @db.VarChar(20)
+  pack          Json     @default("{}")
+  hsn           String?  @db.VarChar(10)
+  gstPercent    Decimal  @default(0) @map("gst_percent") @db.Decimal(5, 2)
+  reorderLevel  Decimal  @default(0) @map("reorder_level") @db.Decimal(12, 2)
+  minStock      Decimal  @default(0) @map("min_stock") @db.Decimal(12, 2)
+  maxStock      Decimal? @map("max_stock") @db.Decimal(12, 2)
+  batchTracked  Boolean  @default(false) @map("batch_tracked")
+  expiryTracked Boolean  @default(false) @map("expiry_tracked")
+  attributes    Json     @default("{}")
+  status        String   @default("active") @db.VarChar(10)
+  createdBy     String?  @map("created_by") @db.Uuid
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital                Hospital                 @relation(fields: [hospitalId], references: [id])
+  movements               StockMovement[]
+  controlledDrugRegisters ControlledDrugRegister[]
+  recalls                 DrugRecall[]
+
+  @@unique([hospitalId, code])
+  @@map("items")
+}
+
+// ─── 14. stock_documents ─────────────────────────────────────────────────────
+model StockDocument {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String   @map("hospital_id") @db.Uuid
+  branchId        String?  @map("branch_id") @db.Uuid
+  docType         String   @map("doc_type") @db.VarChar(20)
+  docNo           String   @map("doc_no") @db.VarChar(25)
+  fromLocationId  String?  @map("from_location_id") @db.Uuid
+  toLocationId    String?  @map("to_location_id") @db.Uuid
+  departmentId    String?  @map("department_id") @db.Uuid
+  partyId         String?  @map("party_id") @db.Uuid
+  relatedDocId    String?  @map("related_doc_id") @db.Uuid
+  lines           Json
+  totals          Json     @default("{}")
+  supplierInvoice Json?    @map("supplier_invoice")
+  approvalId      String?  @map("approval_id") @db.Uuid
+  status          String   @default("draft") @db.VarChar(20)
+  createdBy       String?  @map("created_by") @db.Uuid
+  updatedBy       String?  @map("updated_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital      Hospital        @relation(fields: [hospitalId], references: [id])
+  branch        Location?       @relation("StockDocBranch", fields: [branchId], references: [id])
+  fromLocation  Location?       @relation("StockDocFromLoc", fields: [fromLocationId], references: [id])
+  toLocation    Location?       @relation("StockDocToLoc", fields: [toLocationId], references: [id])
+  department    Department?     @relation(fields: [departmentId], references: [id])
+  party         Party?          @relation(fields: [partyId], references: [id])
+  relatedDoc    StockDocument?  @relation("StockDocRelated", fields: [relatedDocId], references: [id])
+  childDocs     StockDocument[] @relation("StockDocRelated")
+  approval      Approval?       @relation(fields: [approvalId], references: [id])
+  movements     StockMovement[]
+  dispensations Dispensation[]
+
+  @@unique([hospitalId, docType, docNo])
+  @@map("stock_documents")
+}
+
+// ─── 15. stock_movements ─────────────────────────────────────────────────────
+model StockMovement {
+  id            BigInt    @id @default(autoincrement())
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  itemId        String    @map("item_id") @db.Uuid
+  locationId    String    @map("location_id") @db.Uuid
+  batchNo       String?   @map("batch_no") @db.VarChar(40)
+  expiryDate    DateTime? @map("expiry_date") @db.Date
+  qty           Decimal   @db.Decimal(12, 2)
+  rate          Decimal?  @db.Decimal(12, 2)
+  movementType  String    @map("movement_type") @db.VarChar(20)
+  documentId    String?   @map("document_id") @db.Uuid
+  mrp           Decimal?  @db.Decimal(12, 2)
+  purchaseRate  Decimal?  @map("purchase_rate") @db.Decimal(12, 2)
+  schedule      String?   @db.VarChar(5)
+  mfgDate       DateTime? @map("mfg_date") @db.Date
+  referenceType String?   @map("reference_type") @db.VarChar(20)
+  referenceId   String?   @map("reference_id") @db.Uuid
+  reason        String?   @db.VarChar(60)
+  createdBy     String?   @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital Hospital       @relation(fields: [hospitalId], references: [id])
+  item     Item           @relation(fields: [itemId], references: [id])
+  location Location       @relation(fields: [locationId], references: [id])
+  document StockDocument? @relation(fields: [documentId], references: [id])
+
+  @@index([hospitalId, itemId, locationId, batchNo])
+  @@index([hospitalId, referenceType, referenceId])
+  @@map("stock_movements")
+}
+
+// ─── 16. notifications ───────────────────────────────────────────────────────
+model Notification {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId String    @map("hospital_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  type       String    @db.VarChar(50)
+  title      String    @db.VarChar(200)
+  body       String?   @db.Text
+  link       String?   @db.VarChar(300)
+  data       Json      @default("{}")
+  readAt     DateTime? @map("read_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  user     User     @relation("UserNotifications", fields: [userId], references: [id])
+
+  @@index([hospitalId, userId, readAt])
+  @@map("notifications")
+}
+
+// ─── 17. patients ─────────────────────────────────────────────────────────────
+model Patient {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String    @map("hospital_id") @db.Uuid
+  patientNo       String    @map("patient_no") @db.VarChar(20)
+  title           String    @db.VarChar(10)
+  fullName        String    @map("full_name") @db.VarChar(150)
+  gender          String    @db.VarChar(10)
+  dob             DateTime? @db.Date
+  dobEstimated    Boolean   @default(false) @map("dob_estimated")
+  mobile          String?   @db.VarChar(15)
+  altMobile       String?   @map("alt_mobile") @db.VarChar(15)
+  email           String?   @db.VarChar(160)
+  city            String?   @db.VarChar(80)
+  address         Json      @default("{}")
+  abhaNumber      String?   @map("abha_number") @db.VarChar(20)
+  idProof         Json      @default("{}") @map("id_proof")
+  guardian        Json      @default("{}")
+  bloodGroup      String?   @map("blood_group") @db.VarChar(5)
+  profile         Json      @default("{}")
+  payer           Json      @default("{\"type\":\"cash\"}")
+  referral        Json      @default("{}")
+  consents          Json      @default("[]")
+  marketingConsent  Boolean   @default(false) @map("marketing_consent")
+  marketingOptOutAt DateTime? @map("marketing_opt_out_at") @db.Timestamptz
+  flags             String[]  @default([])
+  motherPatientId String?   @map("mother_patient_id") @db.Uuid
+  mergedIntoId    String?   @map("merged_into_id") @db.Uuid
+  documents       Json      @default("[]")
+  status          String    @default("active") @db.VarChar(10)
+  createdBy       String?   @map("created_by") @db.Uuid
+  updatedBy       String?   @map("updated_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital      Hospital  @relation(fields: [hospitalId], references: [id])
+  motherPatient Patient?  @relation("PatientMother", fields: [motherPatientId], references: [id])
+  children      Patient[] @relation("PatientMother")
+  mergedInto    Patient?  @relation("PatientMerge", fields: [mergedIntoId], references: [id])
+  mergedAliases Patient[] @relation("PatientMerge")
+
+  encounters    Encounter[]
+  serviceOrders ServiceOrder[]
+  charges       Charge[]
+  bills         Bill[]
+  payments      Payment[]
+
+  // Doctor Portal relations
+  clinicalNotes    ClinicalNote[]
+  diagnoses        Diagnosis[]
+  allergies        Allergy[]
+  medicationOrders MedicationOrder[]
+  observations     Observation[]
+  surgeries        Surgery[]
+  alerts           Alert[]
+  accessGrants     AccessGrant[]
+
+  // Nurse Portal relations
+  medicationAdministrations MedicationAdministration[]
+  patientDevices            PatientDevice[]
+  incidents                 Incident[]
+  tasks                     Task[]
+
+  // Laboratory Portal relations
+  specimens    Specimen[]
+  labResults   LabResult[]
+  labReports   LabReport[]
+  bloodDonors  BloodDonor[]
+  crossmatches Crossmatch[]
+
+  // Radiology Portal relations
+  imagingStudies   ImagingStudy[]
+  radiologyReports RadiologyReport[]
+  obstetricForms   ObstetricForm[]
+
+  // Pharmacy Portal relations
+  dispensations Dispensation[]
+
+  // Accounts Portal relations
+  payerCases PayerCase[] @relation("PayerCasePatient")
+
+  // MOD Portal relations
+  modLogEntries ModLogEntry[]
+
+  // Marketing Portal relations
+  matchedLeads Lead[]     @relation("LeadMatchedPatient")
+  feedbacks    Feedback[] @relation("PatientFeedback")
+
+  @@unique([hospitalId, patientNo])
+  @@index([hospitalId, mobile], name: "idx_patients_hospital_mobile")
+  @@index([hospitalId, abhaNumber], name: "idx_patients_hospital_abha")
+  @@index([hospitalId, marketingConsent, city], name: "idx_patients_marketing_consent_city")
+  @@map("patients")
+}
+
+// ─── 18. encounters ───────────────────────────────────────────────────────────
+model Encounter {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId        String    @map("hospital_id") @db.Uuid
+  branchId          String?   @map("branch_id") @db.Uuid
+  patientId         String    @map("patient_id") @db.Uuid
+  encounterType     String    @map("encounter_type") @db.VarChar(15)
+  encounterNo       String    @map("encounter_no") @db.VarChar(25)
+  visitNumber       Int?      @map("visit_number")
+  visitKind         String?   @map("visit_kind") @db.VarChar(15)
+  departmentId      String?   @map("department_id") @db.Uuid
+  doctorUserId      String?   @map("doctor_user_id") @db.Uuid
+  careTeam          Json      @default("[]") @map("care_team")
+  parentEncounterId String?   @map("parent_encounter_id") @db.Uuid
+  seriesId          String?   @map("series_id") @db.Uuid
+  scheduledAt       DateTime? @map("scheduled_at") @db.Timestamptz
+  slotMinutes       Int?      @map("slot_minutes")
+  channel           String?   @db.VarChar(15)
+  arrivedAt         DateTime? @map("arrived_at") @db.Timestamptz
+  tokenNo           Int?      @map("token_no")
+  priority          String?   @db.VarChar(15)
+  queueStatus       String?   @map("queue_status") @db.VarChar(20)
+  triageLevel       String?   @map("triage_level") @db.VarChar(10)
+  mlc               Boolean   @default(false)
+  mlcNo             String?   @map("mlc_no") @db.VarChar(30)
+  mlcDetails        Json      @default("{}") @map("mlc_details")
+  preAlert          Json?     @map("pre_alert")
+  payer             Json      @default("{\"type\":\"cash\"}")
+  payerType         String    @default("cash") @map("payer_type") @db.VarChar(12)
+  payerPartyId      String?   @map("payer_party_id") @db.Uuid
+  payerCaseId       String?   @map("payer_case_id") @db.Uuid
+  approvedAmount    Decimal?  @map("approved_amount") @db.Decimal(12, 2)
+  payerStatus       String?   @default("none") @map("payer_status") @db.VarChar(20)
+  referral          Json      @default("{}")
+  admission         Json      @default("{}")
+  currentBedId      String?   @map("current_bed_id") @db.Uuid
+  admittedAt        DateTime? @map("admitted_at") @db.Timestamptz
+  discharge         Json      @default("{}")
+  dischargedAt      DateTime? @map("discharged_at") @db.Timestamptz
+  status            String    @default("open") @db.VarChar(25)
+  cancelReason      String?   @map("cancel_reason") @db.Text
+  revenueDoctorId   String?   @map("revenue_doctor_id") @db.Uuid
+  expiredAt         DateTime? @map("expired_at") @db.Timestamptz
+  createdBy         String?   @map("created_by") @db.Uuid
+  updatedBy         String?   @map("updated_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital        Hospital    @relation(fields: [hospitalId], references: [id])
+  branch          Location?   @relation("EncounterBranch", fields: [branchId], references: [id])
+  patient         Patient     @relation(fields: [patientId], references: [id])
+  department      Department? @relation("DepartmentEncounter", fields: [departmentId], references: [id])
+  doctorUser      User?       @relation("DoctorEncounter", fields: [doctorUserId], references: [id])
+  revenueDoctor   User?       @relation("EncounterRevenueDoctor", fields: [revenueDoctorId], references: [id])
+  currentBed      Location?   @relation("EncounterCurrentBed", fields: [currentBedId], references: [id])
+  parentEncounter Encounter?  @relation("EncounterParentChild", fields: [parentEncounterId], references: [id])
+  childEncounters Encounter[] @relation("EncounterParentChild")
+  payerParty      Party?      @relation("EncounterPayerParty", fields: [payerPartyId], references: [id])
+  payerCase       PayerCase?  @relation("EncounterPayerCase", fields: [payerCaseId], references: [id])
+  payerCases      PayerCase[] @relation("PayerCaseEncounter")
+
+  locations        EncounterLocation[]
+  serviceOrders    ServiceOrder[]
+  charges          Charge[]
+  bills            Bill[]
+  payments         Payment[]
+  clinicalNotes    ClinicalNote[]
+  diagnoses        Diagnosis[]
+  medicationOrders MedicationOrder[]
+  observations     Observation[]
+  surgeries        Surgery[]
+  handovers        Handover[]
+  alerts           Alert[]
+  lastViewed       LastViewed[]
+
+  // Nurse Portal relations
+  medicationAdministrations MedicationAdministration[]
+  patientDevices            PatientDevice[]
+  incidents                 Incident[]
+  tasks                     Task[]
+
+  // Laboratory Portal relations
+  specimens    Specimen[]
+  labReports   LabReport[]
+  crossmatches Crossmatch[]
+
+  // Radiology Portal relations
+  imagingStudies   ImagingStudy[]
+  radiologyReports RadiologyReport[]
+
+  // Pharmacy Portal relations
+  dispensations Dispensation[]
+
+  // MOD Portal relations
+  modLogEntries ModLogEntry[]
+
+  // Marketing Portal relations
+  matchedLeads Lead[]     @relation("LeadMatchedEncounter")
+  feedbacks    Feedback[] @relation("EncounterFeedback")
+
+  @@unique([hospitalId, encounterNo])
+  @@index([hospitalId, patientId], name: "idx_encounters_hospital_patient")
+  @@index([hospitalId, doctorUserId, scheduledAt], name: "idx_encounters_doctor_scheduled")
+  @@index([hospitalId, encounterType, status], name: "idx_encounters_type_status")
+  @@index([hospitalId, payerType, payerStatus], name: "idx_encounters_payer_status")
+  @@map("encounters")
+}
+
+// ─── 19. encounter_locations ──────────────────────────────────────────────────
+model EncounterLocation {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId  String    @map("hospital_id") @db.Uuid
+  encounterId String    @map("encounter_id") @db.Uuid
+  bedId       String    @map("bed_id") @db.Uuid
+  status      String    @db.VarChar(10)
+  reservedAt  DateTime  @default(now()) @map("reserved_at") @db.Timestamptz
+  reservedBy  String?   @map("reserved_by") @db.Uuid
+  occupiedAt  DateTime? @map("occupied_at") @db.Timestamptz
+  occupiedBy  String?   @map("occupied_by") @db.Uuid
+  releasedAt  DateTime? @map("released_at") @db.Timestamptz
+  releasedBy  String?   @map("released_by") @db.Uuid
+  reason      String?   @db.VarChar(255)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital  Hospital  @relation(fields: [hospitalId], references: [id])
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+  bed       Location  @relation("LocationEncounterLocations", fields: [bedId], references: [id])
+
+  @@index([hospitalId, encounterId], name: "idx_encounter_locations_encounter")
+  @@map("encounter_locations")
+}
+
+// ─── 20. service_orders ───────────────────────────────────────────────────────
+model ServiceOrder {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  encounterId   String    @map("encounter_id") @db.Uuid
+  patientId     String    @map("patient_id") @db.Uuid
+  orderNo       String    @map("order_no") @db.VarChar(25)
+  orderType     String    @map("order_type") @db.VarChar(15)
+  serviceCode   String    @map("service_code") @db.VarChar(40)
+  serviceName   String    @map("service_name") @db.VarChar(200)
+  priority      String    @default("routine") @db.VarChar(10)
+  orderedBy     String?   @map("ordered_by") @db.Uuid
+  outsideDoctor Json?     @map("outside_doctor")
+  paymentStatus String    @default("unpaid") @map("payment_status") @db.VarChar(10)
+  releasedAt    DateTime? @map("released_at") @db.Timestamptz
+  status        String    @default("placed") @db.VarChar(20)
+  clinical      Json      @default("{}")
+  chargeId      String?   @map("charge_id") @db.Uuid
+
+  clinicalQuestion   String?   @map("clinical_question") @db.Text
+  resultStatus       String    @default("none") @map("result_status") @db.VarChar(12)
+  resultReadyAt      DateTime? @map("result_ready_at") @db.Timestamptz
+  isCritical         Boolean   @default(false) @map("is_critical")
+  criticalAckBy      String?   @map("critical_ack_by") @db.Uuid
+  criticalAckAt      DateTime? @map("critical_ack_at") @db.Timestamptz
+  reviewedBy         String?   @map("reviewed_by") @db.Uuid
+  reviewedAt         DateTime? @map("reviewed_at") @db.Timestamptz
+  reviewComment      String?   @map("review_comment") @db.Text
+  consultToUserId    String?   @map("consult_to_user_id") @db.Uuid
+  consultSpeciality  String?   @map("consult_speciality") @db.VarChar(30)
+  consultReplyNoteId String?   @map("consult_reply_note_id") @db.Uuid
+  details            Json      @default("{}")
+
+  // Laboratory Portal Fields
+  labStatus      String?   @map("lab_status") @db.VarChar(25)
+  tatDueAt       DateTime? @map("tat_due_at") @db.Timestamptz
+  restricted     Boolean   @default(false)
+  addonOfOrderId String?   @map("addon_of_order_id") @db.Uuid
+  addonStatus    String?   @map("addon_status") @db.VarChar(12)
+
+  // Radiology Portal Fields
+  radStatus String? @map("rad_status") @db.VarChar(15)
+
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital                  Hospital                   @relation(fields: [hospitalId], references: [id])
+  encounter                 Encounter                  @relation(fields: [encounterId], references: [id])
+  patient                   Patient                    @relation(fields: [patientId], references: [id])
+  doctor                    User?                      @relation("ServiceOrderDoctor", fields: [orderedBy], references: [id])
+  criticalAckUser           User?                      @relation("ServiceOrderCriticalAck", fields: [criticalAckBy], references: [id])
+  reviewedByUser            User?                      @relation("ServiceOrderReviewed", fields: [reviewedBy], references: [id])
+  consultToUser             User?                      @relation("ServiceOrderConsultTo", fields: [consultToUserId], references: [id])
+  consultReplyNote          ClinicalNote?              @relation("ServiceOrderConsultReply", fields: [consultReplyNoteId], references: [id])
+  medicationAdministrations MedicationAdministration[]
+  tasks                     Task[]
+
+  // Laboratory Portal Relations
+  addonOfOrder ServiceOrder?  @relation("ServiceOrderAddons", fields: [addonOfOrderId], references: [id])
+  addonOrders  ServiceOrder[] @relation("ServiceOrderAddons")
+  labResults   LabResult[]
+  labReports   LabReport[]
+  crossmatches Crossmatch[]
+
+  @@unique([hospitalId, orderNo])
+  @@index([hospitalId, encounterId, paymentStatus], name: "idx_service_orders_payment_status")
+  @@index([hospitalId, orderType, labStatus, priority], name: "idx_service_orders_lab_worklist")
+  @@index([hospitalId, orderType, radStatus, priority], name: "idx_service_orders_rad_worklist")
+  @@map("service_orders")
+}
+
+// ─── 21. charges ──────────────────────────────────────────────────────────────
+model Charge {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId         String   @map("hospital_id") @db.Uuid
+  encounterId        String   @map("encounter_id") @db.Uuid
+  patientId          String   @map("patient_id") @db.Uuid
+  sourceType         String   @map("source_type") @db.VarChar(20)
+  sourceId           String?  @map("source_id") @db.Uuid
+  priceItemId        String?  @map("price_item_id") @db.Uuid
+  serviceCode        String   @map("service_code") @db.VarChar(40)
+  serviceName        String   @map("service_name") @db.VarChar(200)
+  serviceDate        DateTime @map("service_date") @db.Date
+  qty                Decimal  @default(1) @db.Decimal(10, 2)
+  rate               Decimal  @db.Decimal(12, 2)
+  gross              Decimal  @db.Decimal(12, 2)
+  discount           Decimal  @default(0) @db.Decimal(12, 2)
+  discountReason     String?  @map("discount_reason") @db.Text
+  discountBy         String?  @map("discount_by") @db.Uuid
+  discountApprovalId String?  @map("discount_approval_id") @db.Uuid
+  couponId           String?  @map("coupon_id") @db.Uuid
+  gstPercent         Decimal  @default(0) @map("gst_percent") @db.Decimal(5, 2)
+  net                Decimal  @db.Decimal(12, 2)
+  payerShare         Decimal  @default(0) @map("payer_share") @db.Decimal(12, 2)
+  patientShare       Decimal  @map("patient_share") @db.Decimal(12, 2)
+  nonPayable         Boolean  @default(false) @map("non_payable")
+  doctorUserId       String?  @map("doctor_user_id") @db.Uuid
+  billId             String?  @map("bill_id") @db.Uuid
+  sourceRef          String?  @map("source_ref") @db.VarChar(60)
+  status             String   @default("unbilled") @db.VarChar(10)
+  postedBy           String?  @map("posted_by") @db.Uuid
+  postedAt           DateTime @default(now()) @map("posted_at") @db.Timestamptz
+  cancelReason       String?  @map("cancel_reason") @db.Text
+
+  hospital         Hospital   @relation(fields: [hospitalId], references: [id])
+  encounter        Encounter  @relation(fields: [encounterId], references: [id])
+  patient          Patient    @relation(fields: [patientId], references: [id])
+  priceItem        PriceItem? @relation("PriceItemCharges", fields: [priceItemId], references: [id])
+  discountApproval Approval?  @relation("ChargeDiscountApproval", fields: [discountApprovalId], references: [id])
+  coupon           Coupon?    @relation("CouponCharges", fields: [couponId], references: [id])
+  doctorUser       User?      @relation("ChargeDoctor", fields: [doctorUserId], references: [id])
+  bill             Bill?      @relation(fields: [billId], references: [id])
+
+  @@index([hospitalId, encounterId, status], name: "idx_charges_encounter_status")
+  @@map("charges")
+}
+
+// ─── 22. bills ────────────────────────────────────────────────────────────────
+model Bill {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId         String   @map("hospital_id") @db.Uuid
+  branchId           String?  @map("branch_id") @db.Uuid
+  billNo             String   @map("bill_no") @db.VarChar(25)
+  billType           String   @map("bill_type") @db.VarChar(15)
+  encounterId        String?  @map("encounter_id") @db.Uuid
+  patientId          String?  @map("patient_id") @db.Uuid
+  customer           Json?
+  outsidePrescriber  Json?    @map("outside_prescriber")
+  dispensationId     String?  @map("dispensation_id") @db.Uuid
+  payer              Json     @default("{\"type\":\"cash\"}")
+  totals             Json
+  status             String   @default("draft") @db.VarChar(20)
+  counterId          String?  @map("counter_id") @db.Uuid
+  ledgerId           String?  @map("ledger_id") @db.Uuid
+  verification       Json     @default("{}")
+  verificationStatus String   @default("pending") @map("verification_status") @db.VarChar(10)
+  payerType          String?  @map("payer_type") @db.VarChar(12)
+  payerPartyId       String?  @map("payer_party_id") @db.Uuid
+  payerInvoiceId     String?  @map("payer_invoice_id") @db.Uuid
+  locked             Boolean  @default(false)
+  cancelApprovalId   String?  @map("cancel_approval_id") @db.Uuid
+  printCount         Int      @default(0) @map("print_count")
+  createdBy          String?  @map("created_by") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital       Hospital      @relation(fields: [hospitalId], references: [id])
+  branch         Location?     @relation("BillBranch", fields: [branchId], references: [id])
+  encounter      Encounter?    @relation(fields: [encounterId], references: [id])
+  patient        Patient?      @relation(fields: [patientId], references: [id])
+  counter        Location?     @relation("BillCounter", fields: [counterId], references: [id])
+  cancelApproval Approval?     @relation("BillCancelApproval", fields: [cancelApprovalId], references: [id])
+  dispensation   Dispensation? @relation("BillDispensation", fields: [dispensationId], references: [id])
+  payerParty     Party?        @relation("BillPayerParty", fields: [payerPartyId], references: [id])
+  payerInvoice   PayerInvoice? @relation("BillPayerInvoice", fields: [payerInvoiceId], references: [id])
+
+  charges       Charge[]
+  payments      Payment[]
+  dispensations Dispensation[] @relation("DispensationBill")
+
+  @@unique([hospitalId, billNo])
+  @@index([hospitalId, encounterId], name: "idx_bills_encounter")
+  @@index([hospitalId, createdBy, createdAt], name: "idx_bills_creator_date")
+  @@index([hospitalId, verificationStatus, createdAt], name: "idx_bills_verification")
+  @@index([hospitalId, payerInvoiceId], name: "idx_bills_payer_invoice")
+  @@map("bills")
+}
+
+// ─── 23. payments ─────────────────────────────────────────────────────────────
+model Payment {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String   @map("hospital_id") @db.Uuid
+  paymentNo      String   @map("payment_no") @db.VarChar(25)
+  paymentType    String   @map("payment_type") @db.VarChar(15)
+  encounterId    String?  @map("encounter_id") @db.Uuid
+  patientId      String?  @map("patient_id") @db.Uuid
+  billId         String?  @map("bill_id") @db.Uuid
+  amount         Decimal  @db.Decimal(12, 2)
+  splits         Json
+  cashAmount     Decimal  @default(0) @map("cash_amount") @db.Decimal(12, 2)
+  counterId      String?  @map("counter_id") @db.Uuid
+  ledgerId       String?  @map("ledger_id") @db.Uuid
+  approvalId     String?  @map("approval_id") @db.Uuid
+  payerCaseId    String?  @map("payer_case_id") @db.Uuid
+  payerInvoiceId String?  @map("payer_invoice_id") @db.Uuid
+  tdsAmount      Decimal  @default(0) @map("tds_amount") @db.Decimal(12, 2)
+  businessDate   DateTime @default(now()) @map("business_date") @db.Date
+  bankItemId     String?  @map("bank_item_id") @db.Uuid
+  status         String   @default("done") @db.VarChar(10)
+  remarks        String?  @db.Text
+  createdBy      String?  @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital     Hospital      @relation(fields: [hospitalId], references: [id])
+  encounter    Encounter?    @relation(fields: [encounterId], references: [id])
+  patient      Patient?      @relation(fields: [patientId], references: [id])
+  bill         Bill?         @relation(fields: [billId], references: [id])
+  counter      Location?     @relation("PaymentCounter", fields: [counterId], references: [id])
+  ledger       CashLedger?   @relation(fields: [ledgerId], references: [id])
+  approval     Approval?     @relation("PaymentRefundApproval", fields: [approvalId], references: [id])
+  payerCase    PayerCase?    @relation("PaymentPayerCase", fields: [payerCaseId], references: [id])
+  payerInvoice PayerInvoice? @relation("PaymentPayerInvoice", fields: [payerInvoiceId], references: [id])
+  bankItem     BankItem?     @relation("PaymentBankItem", fields: [bankItemId], references: [id])
+
+  @@unique([hospitalId, paymentNo])
+  @@index([hospitalId, encounterId], name: "idx_payments_encounter")
+  @@index([hospitalId, ledgerId], name: "idx_payments_ledger")
+  @@index([hospitalId, businessDate], name: "idx_payments_business_date")
+  @@index([hospitalId, payerCaseId], name: "idx_payments_payer_case")
+  @@index([hospitalId, payerInvoiceId], name: "idx_payments_payer_invoice")
+  @@map("payments")
+}
+
+// ─── 24. cash_ledgers ─────────────────────────────────────────────────────────
+model CashLedger {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId           String    @map("hospital_id") @db.Uuid
+  ledgerNo             String    @map("ledger_no") @db.VarChar(25)
+  ledgerType           String    @default("counter") @map("ledger_type") @db.VarChar(10)
+  branchId             String?   @map("branch_id") @db.Uuid
+  counterId            String?   @map("counter_id") @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  shiftName            String?   @map("shift_name") @db.VarChar(30)
+  openedAt             DateTime  @default(now()) @map("opened_at") @db.Timestamptz
+  openingBalance       Decimal   @map("opening_balance") @db.Decimal(12, 2)
+  openingDenoms        Json      @default("{}") @map("opening_denoms")
+  openingReceivedFrom  String?   @map("opening_received_from") @db.Uuid
+  openingDifference    Decimal   @default(0) @map("opening_difference") @db.Decimal(12, 2)
+  closedAt             DateTime? @map("closed_at") @db.Timestamptz
+  expectedClosing      Decimal?  @map("expected_closing") @db.Decimal(12, 2)
+  countedClosing       Decimal?  @map("counted_closing") @db.Decimal(12, 2)
+  closingDenoms        Json?     @map("closing_denoms")
+  difference           Decimal?  @db.Decimal(12, 2)
+  differenceReason     String?   @map("difference_reason") @db.Text
+  differenceApprovalId String?   @map("difference_approval_id") @db.Uuid
+  handover             Json?
+  nonCashSummary       Json?     @map("non_cash_summary")
+  businessDate         DateTime? @default(now()) @map("business_date") @db.Date
+  dayClosedAt          DateTime? @map("day_closed_at") @db.Timestamptz
+  dayClosedBy          String?   @map("day_closed_by") @db.Uuid
+  status               String    @default("open") @db.VarChar(15)
+
+  hospital           Hospital          @relation(fields: [hospitalId], references: [id])
+  branch             Location?         @relation("CashLedgerBranch", fields: [branchId], references: [id])
+  counter            Location?         @relation("CashLedgerCounter", fields: [counterId], references: [id])
+  user               User              @relation("UserCashLedger", fields: [userId], references: [id])
+  dayClosedUser      User?             @relation("CashLedgerDayClosedBy", fields: [dayClosedBy], references: [id])
+  differenceApproval Approval?         @relation("CashLedgerDifferenceApproval", fields: [differenceApprovalId], references: [id])
+  previousLedger     CashLedger?       @relation("LedgerHandover", fields: [openingReceivedFrom], references: [id])
+  nextLedgers        CashLedger[]      @relation("LedgerHandover")
+  sourceEntries      CashLedgerEntry[] @relation("SourceLedgerEntries")
+
+  payments Payment[]
+  entries  CashLedgerEntry[]
+
+  @@unique([hospitalId, ledgerNo])
+  @@map("cash_ledgers")
+}
+
+// ─── 25. cash_ledger_entries ─────────────────────────────────────────────────
+model CashLedgerEntry {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId       String   @map("hospital_id") @db.Uuid
+  ledgerId         String   @map("ledger_id") @db.Uuid
+  entryType        String   @map("entry_type") @db.VarChar(15)
+  categoryCode     String?  @map("category_code") @db.VarChar(30)
+  amount           Decimal  @db.Decimal(12, 2)
+  direction        String   @db.VarChar(3)
+  reason           String   @db.Text
+  paidTo           String?  @map("paid_to") @db.VarChar(120)
+  attachment       Json?
+  approvalId       String?  @map("approval_id") @db.Uuid
+  sourceLedgerId   String?  @map("source_ledger_id") @db.Uuid
+  voucherNo        String?  @map("voucher_no") @db.VarChar(25)
+  countedAmount    Decimal? @map("counted_amount") @db.Decimal(12, 2)
+  difference       Decimal? @db.Decimal(12, 2)
+  differenceReason String?  @map("difference_reason") @db.Text
+  bankItemId       String?  @map("bank_item_id") @db.Uuid
+  status           String   @default("counted") @db.VarChar(10)
+  createdBy        String?  @map("created_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital     Hospital     @relation(fields: [hospitalId], references: [id])
+  ledger       CashLedger   @relation(fields: [ledgerId], references: [id])
+  approval     Approval?    @relation("CashLedgerEntryApproval", fields: [approvalId], references: [id])
+  sourceLedger CashLedger?  @relation("SourceLedgerEntries", fields: [sourceLedgerId], references: [id])
+  bankItem     BankItem?    @relation("CashEntryBankItem", fields: [bankItemId], references: [id])
+  paymentsOut  PaymentOut[] @relation("PaymentOutCashEntry")
+
+  @@index([hospitalId, ledgerId], name: "idx_cash_ledger_entries_ledger")
+  @@index([hospitalId, sourceLedgerId], name: "idx_cash_ledger_entries_source_ledger")
+  @@map("cash_ledger_entries")
+}
+
+// ─── 26. clinical_notes ───────────────────────────────────────────────────────
+model ClinicalNote {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId        String    @map("hospital_id") @db.Uuid
+  patientId         String    @map("patient_id") @db.Uuid
+  encounterId       String    @map("encounter_id") @db.Uuid
+  noteType          String    @map("note_type") @db.VarChar(40)
+  content           Json
+  freeText          String?   @map("free_text") @db.Text
+  authorId          String    @map("author_id") @db.Uuid
+  authorRole        String    @map("author_role") @db.VarChar(50)
+  writtenAt         DateTime  @default(now()) @map("written_at") @db.Timestamptz
+  appliesAt         DateTime  @default(now()) @map("applies_at") @db.Timestamptz
+  lateEntry         Boolean   @default(false) @map("late_entry")
+  downtimeEntry     Boolean   @default(false) @map("downtime_entry")
+  status            String    @default("draft") @db.VarChar(15)
+  signedAt          DateTime? @map("signed_at") @db.Timestamptz
+  cosignRequired    Boolean   @default(false) @map("cosign_required")
+  cosignerId        String?   @map("cosigner_id") @db.Uuid
+  cosignDueAt       DateTime? @map("cosign_due_at") @db.Timestamptz
+  cosignedAt        DateTime? @map("cosigned_at") @db.Timestamptz
+  cosignComment     String?   @map("cosign_comment") @db.Text
+  previousVersionId String?   @map("previous_version_id") @db.Uuid
+  amendReason       String?   @map("amend_reason") @db.Text
+  parentNoteId      String?   @map("parent_note_id") @db.Uuid
+  surgeryId         String?   @map("surgery_id") @db.Uuid
+  restricted        Boolean   @default(false)
+  attachments       Json      @default("[]")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital        Hospital       @relation(fields: [hospitalId], references: [id])
+  patient         Patient        @relation(fields: [patientId], references: [id])
+  encounter       Encounter      @relation(fields: [encounterId], references: [id])
+  author          User           @relation("ClinicalNoteAuthor", fields: [authorId], references: [id])
+  cosigner        User?          @relation("ClinicalNoteCosigner", fields: [cosignerId], references: [id])
+  previousVersion ClinicalNote?  @relation("NoteVersioning", fields: [previousVersionId], references: [id])
+  amendedVersions ClinicalNote[] @relation("NoteVersioning")
+  parentNote      ClinicalNote?  @relation("NoteParentChild", fields: [parentNoteId], references: [id])
+  childNotes      ClinicalNote[] @relation("NoteParentChild")
+  surgery         Surgery?       @relation("SurgeryClinicalNotes", fields: [surgeryId], references: [id])
+
+  consultOrders ServiceOrder[] @relation("ServiceOrderConsultReply")
+  carePlanTasks Task[]         @relation("TaskCarePlanNote")
+
+  @@index([hospitalId, encounterId, noteType])
+  @@index([hospitalId, cosignerId, status])
+  @@index([hospitalId, patientId])
+  @@map("clinical_notes")
+}
+
+// ─── 27. diagnoses ────────────────────────────────────────────────────────────
+model Diagnosis {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId  String    @map("hospital_id") @db.Uuid
+  patientId   String    @map("patient_id") @db.Uuid
+  encounterId String?   @map("encounter_id") @db.Uuid
+  code        String?   @db.VarChar(15)
+  text        String    @db.VarChar(300)
+  dxType      String    @map("dx_type") @db.VarChar(12)
+  isPrimary   Boolean   @default(false) @map("is_primary")
+  status      String    @default("active") @db.VarChar(10)
+  recordedBy  String    @map("recorded_by") @db.Uuid
+  recordedAt  DateTime  @default(now()) @map("recorded_at") @db.Timestamptz
+  resolvedAt  DateTime? @map("resolved_at") @db.Timestamptz
+
+  hospital  Hospital   @relation(fields: [hospitalId], references: [id])
+  patient   Patient    @relation(fields: [patientId], references: [id])
+  encounter Encounter? @relation(fields: [encounterId], references: [id])
+  recorder  User       @relation("DiagnosisRecordedBy", fields: [recordedBy], references: [id])
+
+  @@index([hospitalId, patientId, status])
+  @@index([hospitalId, encounterId])
+  @@map("diagnoses")
+}
+
+// ─── 28. allergies ────────────────────────────────────────────────────────────
+model Allergy {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId String    @map("hospital_id") @db.Uuid
+  patientId  String    @map("patient_id") @db.Uuid
+  category   String    @db.VarChar(10)
+  substance  String    @db.VarChar(150)
+  drugCode   String?   @map("drug_code") @db.VarChar(40)
+  reaction   String?   @db.VarChar(200)
+  severity   String?   @db.VarChar(10)
+  source     String    @db.VarChar(15)
+  status     String    @default("active") @db.VarChar(10)
+  verifiedBy String?   @map("verified_by") @db.Uuid
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz
+  createdBy  String?   @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  patient  Patient  @relation(fields: [patientId], references: [id])
+  verifier User?    @relation("AllergyVerifiedBy", fields: [verifiedBy], references: [id])
+  creator  User?    @relation("AllergyCreatedBy", fields: [createdBy], references: [id])
+
+  @@index([hospitalId, patientId, status])
+  @@map("allergies")
+}
+
+// ─── 29. medication_orders ────────────────────────────────────────────────────
+model MedicationOrder {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String    @map("hospital_id") @db.Uuid
+  patientId      String    @map("patient_id") @db.Uuid
+  encounterId    String    @map("encounter_id") @db.Uuid
+  prescriptionNo String    @map("prescription_no") @db.VarChar(25)
+  context        String    @db.VarChar(10)
+  lineNo         Int       @map("line_no")
+  drugCode       String?   @map("drug_code") @db.VarChar(40)
+  isFreeText     Boolean   @default(false) @map("is_free_text")
+  name           String    @db.VarChar(200)
+  formPrefix     String    @map("form_prefix") @db.VarChar(10)
+  strength       String?   @db.VarChar(60)
+  composition    String?   @db.VarChar(300)
+  dose           String?   @db.VarChar(40)
+  doseUnit       String?   @map("dose_unit") @db.VarChar(15)
+  pattern        String?   @db.VarChar(30)
+  frequencyCode  String    @map("frequency_code") @db.VarChar(20)
+  route          String    @db.VarChar(20)
+  timing         String?   @db.VarChar(40)
+  durationValue  Int?      @map("duration_value")
+  durationUnit   String?   @map("duration_unit") @db.VarChar(10)
+  quantity       Decimal?  @db.Decimal(10, 2)
+  instruction    String?   @db.VarChar(300)
+  substitutionOk Boolean   @default(true) @map("substitution_ok")
+  orderKind      String    @default("scheduled") @map("order_kind") @db.VarChar(10)
+  infusion       Json?
+  prnMaxPerDay   Int?      @map("prn_max_per_day")
+  startAt        DateTime? @map("start_at") @db.Timestamptz
+  stopAt         DateTime? @map("stop_at") @db.Timestamptz
+  controlledDrug Boolean   @default(false) @map("controlled_drug")
+  prescriberId   String    @map("prescriber_id") @db.Uuid
+  status         String    @default("draft") @db.VarChar(12)
+  signedAt       DateTime? @map("signed_at") @db.Timestamptz
+  stopReason     String?   @map("stop_reason") @db.Text
+  replacedById   String?   @map("replaced_by_id") @db.Uuid
+  pharmacyStatus String?   @map("pharmacy_status") @db.VarChar(20)
+  pharmacyNote   String?   @map("pharmacy_note") @db.Text
+  pharmacyQuery  Json?     @map("pharmacy_query")
+  suppliedUntil  DateTime? @map("supplied_until") @db.Timestamptz
+  overrides      Json      @default("[]")
+  verbalOrder    Boolean   @default(false) @map("verbal_order")
+  enteredBy      String?   @map("entered_by") @db.Uuid
+  cosignDueAt    DateTime? @map("cosign_due_at") @db.Timestamptz
+  cosignedAt     DateTime? @map("cosigned_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital        Hospital                   @relation(fields: [hospitalId], references: [id])
+  patient         Patient                    @relation(fields: [patientId], references: [id])
+  encounter       Encounter                  @relation(fields: [encounterId], references: [id])
+  prescriber      User                       @relation("MedicationPrescriber", fields: [prescriberId], references: [id])
+  enteredUser     User?                      @relation("MedicationEnteredBy", fields: [enteredBy], references: [id])
+  replacedBy      MedicationOrder?           @relation("MedicationReplacement", fields: [replacedById], references: [id])
+  replacedOrders  MedicationOrder[]          @relation("MedicationReplacement")
+  administrations MedicationAdministration[]
+
+  @@index([hospitalId, encounterId, status])
+  @@index([hospitalId, prescriptionNo])
+  @@index([hospitalId, patientId])
+  @@map("medication_orders")
+}
+
+// ─── 30. observations ─────────────────────────────────────────────────────────
+model Observation {
+  id            BigInt   @id @default(autoincrement())
+  hospitalId    String   @map("hospital_id") @db.Uuid
+  patientId     String   @map("patient_id") @db.Uuid
+  encounterId   String   @map("encounter_id") @db.Uuid
+  obsType       String   @map("obs_type") @db.VarChar(30)
+  subType       String?  @map("sub_type") @db.VarChar(30)
+  valueNum      Decimal? @map("value_num") @db.Decimal(10, 2)
+  valueText     String?  @map("value_text") @db.VarChar(100)
+  unit          String?  @db.VarChar(15)
+  note          String?  @db.VarChar(200)
+  abnormal      Boolean  @default(false)
+  downtimeEntry Boolean  @default(false) @map("downtime_entry")
+  recordedAt    DateTime @map("recorded_at") @db.Timestamptz
+  enteredAt     DateTime @default(now()) @map("entered_at") @db.Timestamptz
+  recordedBy    String   @map("recorded_by") @db.Uuid
+  recordedRole  String   @map("recorded_role") @db.VarChar(50)
+  setId         String?  @map("set_id") @db.Uuid
+  status        String   @default("valid") @db.VarChar(10)
+  correctedById BigInt?  @map("corrected_by_id")
+
+  hospital    Hospital      @relation(fields: [hospitalId], references: [id])
+  patient     Patient       @relation(fields: [patientId], references: [id])
+  encounter   Encounter     @relation(fields: [encounterId], references: [id])
+  recorder    User          @relation("ObservationRecordedBy", fields: [recordedBy], references: [id])
+  correctedBy Observation?  @relation("ObservationCorrection", fields: [correctedById], references: [id])
+  corrections Observation[] @relation("ObservationCorrection")
+
+  @@index([hospitalId, encounterId, obsType, recordedAt(sort: Desc)])
+  @@index([hospitalId, setId])
+  @@map("observations")
+}
+
+// ─── 31. surgeries ────────────────────────────────────────────────────────────
+model Surgery {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId         String   @map("hospital_id") @db.Uuid
+  patientId          String   @map("patient_id") @db.Uuid
+  encounterId        String   @map("encounter_id") @db.Uuid
+  surgeryNo          String   @map("surgery_no") @db.VarChar(25)
+  procedureCode      String   @map("procedure_code") @db.VarChar(40)
+  procedureName      String   @map("procedure_name") @db.VarChar(200)
+  sideSite           String?  @map("side_site") @db.VarChar(60)
+  team               Json
+  anaesthesiaType    String?  @map("anaesthesia_type") @db.VarChar(15)
+  otRoomId           String?  @map("ot_room_id") @db.Uuid
+  plannedStart       DateTime @map("planned_start") @db.Timestamptz
+  plannedMinutes     Int?     @map("planned_minutes")
+  actual             Json     @default("{}")
+  readiness          Json     @default("{}")
+  implants           Json     @default("[]")
+  bloodRequired      Json?    @map("blood_required")
+  packagePriceItemId String?  @map("package_price_item_id") @db.Uuid
+  priority           String   @default("elective") @db.VarChar(10)
+  status             String   @default("requested") @db.VarChar(15)
+  cancelReason       String?  @map("cancel_reason") @db.Text
+  createdBy          String?  @map("created_by") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital         Hospital       @relation(fields: [hospitalId], references: [id])
+  patient          Patient        @relation(fields: [patientId], references: [id])
+  encounter        Encounter      @relation(fields: [encounterId], references: [id])
+  otRoom           Location?      @relation("SurgeryOtRoom", fields: [otRoomId], references: [id])
+  packagePriceItem PriceItem?     @relation("SurgeryPackagePriceItem", fields: [packagePriceItemId], references: [id])
+  creator          User?          @relation("SurgeryCreatedBy", fields: [createdBy], references: [id])
+  clinicalNotes    ClinicalNote[] @relation("SurgeryClinicalNotes")
+
+  @@unique([hospitalId, surgeryNo])
+  @@index([hospitalId, plannedStart, otRoomId])
+  @@index([hospitalId, encounterId])
+  @@map("surgeries")
+}
+
+// ─── 32. handovers ────────────────────────────────────────────────────────────
+model Handover {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String    @map("hospital_id") @db.Uuid
+  scope          String    @db.VarChar(20)
+  fromUserId     String    @map("from_user_id") @db.Uuid
+  toUserId       String?   @map("to_user_id") @db.Uuid
+  wardIds        String[]  @default([]) @map("ward_ids") @db.Uuid
+  encounterId    String?   @map("encounter_id") @db.Uuid
+  shiftDate      DateTime? @map("shift_date") @db.Date
+  shiftName      String?   @map("shift_name") @db.Text
+  content        Json
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  ackDueAt       DateTime? @map("ack_due_at") @db.Timestamptz
+  acknowledgedBy String?   @map("acknowledged_by") @db.Uuid
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz
+  status         String    @default("pending") @db.VarChar(15)
+
+  hospital         Hospital   @relation(fields: [hospitalId], references: [id])
+  fromUser         User       @relation("HandoverFromUser", fields: [fromUserId], references: [id])
+  toUser           User?      @relation("HandoverToUser", fields: [toUserId], references: [id])
+  encounter        Encounter? @relation(fields: [encounterId], references: [id])
+  acknowledgedUser User?      @relation("HandoverAcknowledgedBy", fields: [acknowledgedBy], references: [id])
+  incomingModShifts ModShift[] @relation("IncomingHandover")
+  outgoingModShifts ModShift[] @relation("OutgoingHandover")
+
+  @@index([hospitalId, toUserId, status])
+  @@index([hospitalId, shiftDate, scope])
+  @@map("handovers")
+}
+
+// ─── 33. alerts ───────────────────────────────────────────────────────────────
+model Alert {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String    @map("hospital_id") @db.Uuid
+  patientId      String?   @map("patient_id") @db.Uuid
+  encounterId    String?   @map("encounter_id") @db.Uuid
+  alertType      String    @map("alert_type") @db.VarChar(40)
+  level          Int       @default(1) @db.SmallInt
+  message        String    @db.Text
+  sourceType     String?   @map("source_type") @db.VarChar(30)
+  sourceId       String?   @map("source_id") @db.VarChar(60)
+  toUserId       String?   @map("to_user_id") @db.Uuid
+  toRoleCode     String?   @map("to_role_code") @db.VarChar(50)
+  ackDueAt       DateTime? @map("ack_due_at") @db.Timestamptz
+  acknowledgedBy String?   @map("acknowledged_by") @db.Uuid
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz
+  actionNote     String?   @map("action_note") @db.Text
+  escalations    Json      @default("[]")
+  status         String    @default("open") @db.VarChar(15)
+  assignedToId   String?   @map("assigned_to") @db.Uuid
+  closedById     String?   @map("closed_by") @db.Uuid
+  closedAt       DateTime? @map("closed_at") @db.Timestamptz
+  modShiftId     String?   @map("mod_shift_id") @db.Uuid
+  modLevelAt     DateTime? @map("mod_level_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital         Hospital   @relation(fields: [hospitalId], references: [id])
+  patient          Patient?   @relation(fields: [patientId], references: [id])
+  encounter        Encounter? @relation(fields: [encounterId], references: [id])
+  toUser           User?      @relation("AlertToUser", fields: [toUserId], references: [id])
+  acknowledgedUser User?      @relation("AlertAcknowledgedBy", fields: [acknowledgedBy], references: [id])
+  assignedTo       User?      @relation("AlertAssignedTo", fields: [assignedToId], references: [id])
+  closedBy         User?      @relation("AlertClosedBy", fields: [closedById], references: [id])
+  modShift         ModShift?  @relation(fields: [modShiftId], references: [id])
+
+  @@index([hospitalId, toUserId, status])
+  @@index([hospitalId, status, ackDueAt])
+  @@map("alerts")
+}
+
+// ─── 34. favourites ───────────────────────────────────────────────────────────
+model Favourite {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId   String   @map("hospital_id") @db.Uuid
+  ownerUserId  String?  @map("owner_user_id") @db.Uuid
+  departmentId String?  @map("department_id") @db.Uuid
+  kind         String   @db.VarChar(25)
+  name         String   @db.VarChar(120)
+  content      Json
+  shared       Boolean  @default(false)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital         Hospital          @relation(fields: [hospitalId], references: [id])
+  ownerUser        User?             @relation("UserFavourites", fields: [ownerUserId], references: [id])
+  department       Department?       @relation("DepartmentFavourites", fields: [departmentId], references: [id])
+  radiologyReports RadiologyReport[]
+
+  @@index([hospitalId, ownerUserId, kind])
+  @@index([hospitalId, departmentId, kind])
+  @@map("favourites")
+}
+
+// ─── 35. last_viewed ──────────────────────────────────────────────────────────
+model LastViewed {
+  hospitalId  String   @map("hospital_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  encounterId String   @map("encounter_id") @db.Uuid
+  viewedAt    DateTime @map("viewed_at") @db.Timestamptz
+
+  hospital  Hospital  @relation(fields: [hospitalId], references: [id])
+  user      User      @relation("UserLastViewed", fields: [userId], references: [id])
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+
+  @@id([userId, encounterId])
+  @@index([hospitalId, encounterId])
+  @@map("last_viewed")
+}
+
+// ─── 36. access_grants ────────────────────────────────────────────────────────
+model AccessGrant {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId String   @map("hospital_id") @db.Uuid
+  grantType  String   @map("grant_type") @db.VarChar(12)
+  fromUserId String?  @map("from_user_id") @db.Uuid
+  toUserId   String   @map("to_user_id") @db.Uuid
+  patientId  String?  @map("patient_id") @db.Uuid
+  scope      Json     @default("{}")
+  reason     String?  @db.Text
+  validFrom  DateTime @map("valid_from") @db.Timestamptz
+  validTo    DateTime @map("valid_to") @db.Timestamptz
+  status     String   @default("active") @db.VarChar(10)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  fromUser User?    @relation("AccessGrantFromUser", fields: [fromUserId], references: [id])
+  toUser   User     @relation("AccessGrantToUser", fields: [toUserId], references: [id])
+  patient  Patient? @relation(fields: [patientId], references: [id])
+
+  @@index([hospitalId, toUserId, status, validTo])
+  @@map("access_grants")
+}
+
+// ─── 37. duty_roster ──────────────────────────────────────────────────────────
+model DutyRoster {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String    @map("hospital_id") @db.Uuid
+  userId         String?   @map("user_id") @db.Uuid
+  employeeId     String?   @map("employee_id") @db.Uuid
+  roleGroup      String    @map("role_group") @db.VarChar(20)
+  dutyDate       DateTime  @map("duty_date") @db.Date
+  shiftName      String    @map("shift_name") @db.VarChar(30)
+  startsAt       DateTime  @map("starts_at") @db.Timestamptz
+  endsAt         DateTime  @map("ends_at") @db.Timestamptz
+  wardIds        String[]  @default([]) @map("ward_ids") @db.Uuid
+  areaType       String    @default("ward") @map("area_type") @db.VarChar(15)
+  areaIds        String[]  @default([]) @map("area_ids") @db.Uuid
+  specialityCode String?   @map("speciality_code") @db.VarChar(30)
+  dutyKind       String    @default("shift") @map("duty_kind") @db.VarChar(20)
+  periodKey      String?   @map("period_key") @db.VarChar(10)
+  onCall         Boolean   @default(false) @map("on_call")
+  status         String    @default("published") @db.VarChar(10)
+  publishedAt    DateTime? @map("published_at") @db.Timestamptz
+  publishedBy    String?   @map("published_by") @db.Uuid
+  absent         Boolean   @default(false)
+  absentReason   String?   @map("absent_reason") @db.VarChar(60)
+  replacedById   String?   @map("replaced_by_id") @db.Uuid
+  overrideReason String?   @map("override_reason") @db.Text
+  history        Json      @default("[]")
+  createdBy      String?   @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital     Hospital     @relation(fields: [hospitalId], references: [id])
+  user         User?        @relation("DutyRosterUser", fields: [userId], references: [id])
+  employee     Employee?    @relation("DutyRosterEmployee", fields: [employeeId], references: [id])
+  publisher    User?        @relation("DutyRosterPublisher", fields: [publishedBy], references: [id])
+  replacedBy   DutyRoster?  @relation("DutyRosterReplacement", fields: [replacedById], references: [id])
+  replacements DutyRoster[] @relation("DutyRosterReplacement")
+  creator      User?        @relation("DutyRosterCreatedBy", fields: [createdBy], references: [id])
+  modShifts    ModShift[]
+
+  @@index([hospitalId, startsAt, endsAt])
+  @@index([hospitalId, status, absent])
+  @@index([employeeId, startsAt, endsAt])
+  @@map("duty_roster")
+}
+
+// ─── 38. medication_administrations ───────────────────────────────────────────
+model MedicationAdministration {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId        String    @map("hospital_id") @db.Uuid
+  patientId         String    @map("patient_id") @db.Uuid
+  encounterId       String    @map("encounter_id") @db.Uuid
+  medicationOrderId String?   @map("medication_order_id") @db.Uuid
+  serviceOrderId    String?   @map("service_order_id") @db.Uuid
+  kind              String    @db.VarChar(15)
+  dueAt             DateTime? @map("due_at") @db.Timestamptz
+  status            String    @default("due") @db.VarChar(15)
+  givenAt           DateTime? @map("given_at") @db.Timestamptz
+  givenBy           String?   @map("given_by") @db.Uuid
+  doseGiven         String?   @map("dose_given") @db.VarChar(40)
+  doseUnit          String?   @map("dose_unit") @db.VarChar(15)
+  route             String?   @db.VarChar(20)
+  site              String?   @db.VarChar(40)
+  batchNo           String?   @map("batch_no") @db.VarChar(40)
+  reason            String?   @db.VarChar(200)
+  prnEffect         String?   @map("prn_effect") @db.VarChar(200)
+  prnEffectAt       DateTime? @map("prn_effect_at") @db.Timestamptz
+  doubleCheckedBy   String?   @map("double_checked_by") @db.Uuid
+  witnessedBy       String?   @map("witnessed_by") @db.Uuid
+  identityMethod    String?   @map("identity_method") @db.VarChar(6)
+  infusion          Json?
+  transfusion       Json?
+  changeFlag        Boolean   @default(false) @map("change_flag")
+  changeAckBy       String?   @map("change_ack_by") @db.Uuid
+  changeAckAt       DateTime? @map("change_ack_at") @db.Timestamptz
+  correctionOfId    String?   @map("correction_of_id") @db.Uuid
+  correctionReason  String?   @map("correction_reason") @db.Text
+  downtimeEntry     Boolean   @default(false) @map("downtime_entry")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital        Hospital                   @relation(fields: [hospitalId], references: [id])
+  patient         Patient                    @relation(fields: [patientId], references: [id])
+  encounter       Encounter                  @relation(fields: [encounterId], references: [id])
+  medicationOrder MedicationOrder?           @relation(fields: [medicationOrderId], references: [id])
+  serviceOrder    ServiceOrder?              @relation(fields: [serviceOrderId], references: [id])
+  adminUser       User?                      @relation("MedAdminGivenBy", fields: [givenBy], references: [id])
+  doubleChecker   User?                      @relation("MedAdminDoubleCheck", fields: [doubleCheckedBy], references: [id])
+  witness         User?                      @relation("MedAdminWitness", fields: [witnessedBy], references: [id])
+  changeAckUser   User?                      @relation("MedAdminChangeAck", fields: [changeAckBy], references: [id])
+  correctionOf    MedicationAdministration?  @relation("MedAdminCorrection", fields: [correctionOfId], references: [id])
+  correctedBy     MedicationAdministration[] @relation("MedAdminCorrection")
+
+  @@index([hospitalId, encounterId, dueAt])
+  @@index([hospitalId, status, dueAt])
+  @@map("medication_administrations")
+}
+
+// ─── 39. nurse_assignments ────────────────────────────────────────────────────
+model NurseAssignment {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String   @map("hospital_id") @db.Uuid
+  wardId         String   @map("ward_id") @db.Uuid
+  nurseUserId    String   @map("nurse_user_id") @db.Uuid
+  bedIds         String[] @map("bed_ids") @db.Uuid
+  shiftDate      DateTime @map("shift_date") @db.Date
+  shiftName      String   @map("shift_name") @db.VarChar(30)
+  validFrom      DateTime @map("valid_from") @db.Timestamptz
+  validTo        DateTime @map("valid_to") @db.Timestamptz
+  assignmentType String   @default("primary") @map("assignment_type") @db.VarChar(15)
+  assignedBy     String   @map("assigned_by") @db.Uuid
+  status         String   @default("active") @db.VarChar(10)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  ward     Location @relation("NurseAssignmentWard", fields: [wardId], references: [id])
+  nurse    User     @relation("NurseAssigned", fields: [nurseUserId], references: [id])
+  assigner User     @relation("NurseAssigner", fields: [assignedBy], references: [id])
+
+  @@index([hospitalId, nurseUserId, validFrom, validTo])
+  @@map("nurse_assignments")
+}
+
+// ─── 40. patient_devices ──────────────────────────────────────────────────────
+model PatientDevice {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  patientId     String    @map("patient_id") @db.Uuid
+  encounterId   String    @map("encounter_id") @db.Uuid
+  deviceType    String    @map("device_type") @db.VarChar(20)
+  site          String?   @db.VarChar(80)
+  size          String?   @db.VarChar(30)
+  insertedAt    DateTime? @map("inserted_at") @db.Timestamptz
+  insertedBy    String?   @map("inserted_by") @db.Uuid
+  reviewDueAt   DateTime? @map("review_due_at") @db.Timestamptz
+  details       Json      @default("{}")
+  checks        Json      @default("[]")
+  removedAt     DateTime? @map("removed_at") @db.Timestamptz
+  removedBy     String?   @map("removed_by") @db.Uuid
+  removalReason String?   @map("removal_reason") @db.VarChar(200)
+  status        String    @default("active") @db.VarChar(10)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital  Hospital  @relation(fields: [hospitalId], references: [id])
+  patient   Patient   @relation(fields: [patientId], references: [id])
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+  inserter  User?     @relation("DeviceInsertedBy", fields: [insertedBy], references: [id])
+  remover   User?     @relation("DeviceRemovedBy", fields: [removedBy], references: [id])
+
+  @@index([hospitalId, encounterId, status, reviewDueAt])
+  @@map("patient_devices")
+}
+
+// ─── 41. incidents ────────────────────────────────────────────────────────────
+model Incident {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String   @map("hospital_id") @db.Uuid
+  branchId        String?  @map("branch_id") @db.Uuid
+  incidentNo      String   @map("incident_no") @db.VarChar(20)
+  incidentType    String   @map("incident_type") @db.VarChar(25)
+  patientId       String?  @map("patient_id") @db.Uuid
+  encounterId     String?  @map("encounter_id") @db.Uuid
+  occurredAt      DateTime @map("occurred_at") @db.Timestamptz
+  locationId      String?  @map("location_id") @db.Uuid
+  description     String   @db.Text
+  harmLevel       String   @map("harm_level") @db.VarChar(10)
+  immediateAction String?  @map("immediate_action") @db.Text
+  informed        Json     @default("[]")
+  reportedBy      String   @map("reported_by") @db.Uuid
+  status          String   @default("reported") @db.VarChar(15)
+  review          Json     @default("{}")
+  complaint       Json?    @map("complaint")
+  departmentId    String?  @map("department_id") @db.Uuid
+  modShiftId      String?  @map("mod_shift_id") @db.Uuid
+  assignedToId    String?  @map("assigned_to") @db.Uuid
+  escalatedTo     String?  @map("escalated_to") @db.VarChar(20)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital       Hospital        @relation(fields: [hospitalId], references: [id])
+  branch         Location?       @relation("IncidentBranch", fields: [branchId], references: [id])
+  location       Location?       @relation("IncidentLocation", fields: [locationId], references: [id])
+  patient        Patient?        @relation(fields: [patientId], references: [id])
+  encounter      Encounter?      @relation(fields: [encounterId], references: [id])
+  reporter       User            @relation("IncidentReportedBy", fields: [reportedBy], references: [id])
+  department     Department?     @relation(fields: [departmentId], references: [id])
+  modShift       ModShift?       @relation(fields: [modShiftId], references: [id])
+  assignedTo     User?           @relation("IncidentAssignedTo", fields: [assignedToId], references: [id])
+  downtimeEvents DowntimeEvent[] @relation("DowntimeIncident")
+  feedbacks      Feedback[]      @relation("FeedbackComplaintIncident")
+
+  @@unique([hospitalId, incidentNo])
+  @@map("incidents")
+}
+
+// ─── 42. controlled_drug_register ─────────────────────────────────────────────
+model ControlledDrugRegister {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId        String   @map("hospital_id") @db.Uuid
+  wardId            String   @map("ward_id") @db.Uuid
+  itemId            String   @map("item_id") @db.Uuid
+  shiftDate         DateTime @map("shift_date") @db.Date
+  shiftName         String   @map("shift_name") @db.VarChar(30)
+  registerScope     String   @default("ward") @map("register_scope") @db.VarChar(10)
+  openingBalance    Decimal  @map("opening_balance") @db.Decimal(10, 2)
+  received          Decimal  @default(0) @map("received") @db.Decimal(10, 2)
+  given             Decimal  @default(0) @map("given") @db.Decimal(10, 2)
+  wasted            Decimal  @default(0) @map("wasted") @db.Decimal(10, 2)
+  returned          Decimal  @default(0) @map("returned") @db.Decimal(10, 2)
+  closingBalance    Decimal? @map("closing_balance") @db.Decimal(10, 2)
+  countedBalance    Decimal? @map("counted_balance") @db.Decimal(10, 2)
+  checkedBy         String[] @default([]) @map("checked_by") @db.Uuid
+  discrepancy       Decimal? @db.Decimal(10, 2)
+  discrepancyAction String?  @map("discrepancy_action") @db.Text
+  entries           Json     @default("[]")
+  status            String   @default("open") @db.VarChar(15)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  ward     Location @relation("ControlledDrugWard", fields: [wardId], references: [id])
+  item     Item     @relation(fields: [itemId], references: [id])
+
+  @@unique([hospitalId, wardId, itemId, shiftDate, shiftName, registerScope])
+  @@map("controlled_drug_register")
+}
+
+// ─── 43. specimens ────────────────────────────────────────────────────────────
+model Specimen {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId       String    @map("hospital_id") @db.Uuid
+  branchId         String?   @map("branch_id") @db.Uuid
+  barcode          String    @db.VarChar(30)
+  patientId        String    @map("patient_id") @db.Uuid
+  encounterId      String    @map("encounter_id") @db.Uuid
+  orderIds         String[]  @map("order_ids") @db.Uuid
+  sampleType       String    @map("sample_type") @db.VarChar(30)
+  container        String    @db.VarChar(30)
+  section          String?   @db.VarChar(30)
+  collectedAt      DateTime? @map("collected_at") @db.Timestamptz
+  collectedBy      String?   @map("collected_by") @db.Uuid
+  collectedWhere   String?   @map("collected_where") @db.VarChar(15)
+  identityMethod   String?   @map("identity_method") @db.VarChar(6)
+  conditions       Json      @default("{}")
+  sentAt           DateTime? @map("sent_at") @db.Timestamptz
+  receivedAt       DateTime? @map("received_at") @db.Timestamptz
+  receivedBy       String?   @map("received_by") @db.Uuid
+  status           String    @default("labelled") @db.VarChar(12)
+  rejectReason     String?   @map("reject_reason") @db.VarChar(30)
+  rejectNote       String?   @map("reject_note") @db.Text
+  recollectionOfId String?   @map("recollection_of_id") @db.Uuid
+  storage          Json?
+  outsourced       Json?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital        Hospital    @relation(fields: [hospitalId], references: [id])
+  branch          Location?   @relation("SpecimenBranch", fields: [branchId], references: [id])
+  patient         Patient     @relation(fields: [patientId], references: [id])
+  encounter       Encounter   @relation(fields: [encounterId], references: [id])
+  collectedByUser User?       @relation("SpecimenCollectedBy", fields: [collectedBy], references: [id])
+  receivedByUser  User?       @relation("SpecimenReceivedBy", fields: [receivedBy], references: [id])
+  recollectionOf  Specimen?   @relation("SpecimenRecollections", fields: [recollectionOfId], references: [id])
+  recollections   Specimen[]  @relation("SpecimenRecollections")
+  labResults      LabResult[]
+
+  @@unique([hospitalId, barcode])
+  @@index([hospitalId, status, receivedAt])
+  @@map("specimens")
+}
+
+// ─── 44. lab_results ──────────────────────────────────────────────────────────
+model LabResult {
+  id            BigInt    @id @default(autoincrement())
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  orderId       String    @map("order_id") @db.Uuid
+  specimenId    String?   @map("specimen_id") @db.Uuid
+  patientId     String    @map("patient_id") @db.Uuid
+  reportId      String?   @map("report_id") @db.Uuid
+  parameterCode String    @map("parameter_code") @db.VarChar(40)
+  parameterName String    @map("parameter_name") @db.VarChar(120)
+  valueNum      Decimal?  @map("value_num") @db.Decimal(14, 4)
+  valueText     String?   @map("value_text") @db.VarChar(300)
+  unit          String?   @db.VarChar(20)
+  rangeLow      Decimal?  @map("range_low") @db.Decimal(14, 4)
+  rangeHigh     Decimal?  @map("range_high") @db.Decimal(14, 4)
+  rangeText     String?   @map("range_text") @db.VarChar(120)
+  flag          String?   @db.VarChar(20)
+  isCritical    Boolean   @default(false) @map("is_critical")
+  previousValue Decimal?  @map("previous_value") @db.Decimal(14, 4)
+  previousAt    DateTime? @map("previous_at") @db.Timestamptz
+  deltaWarning  Boolean   @default(false) @map("delta_warning")
+  deltaComment  String?   @map("delta_comment") @db.Text
+  method        String?   @db.VarChar(60)
+  analyserCode  String?   @map("analyser_code") @db.VarChar(40)
+  source        String    @db.VarChar(10)
+  reruns        Json      @default("[]")
+  comment       String?   @db.Text
+  enteredBy     String?   @map("entered_by") @db.Uuid
+  enteredAt     DateTime  @default(now()) @map("entered_at") @db.Timestamptz
+  verifiedBy    String?   @map("verified_by") @db.Uuid
+  verifiedAt    DateTime? @map("verified_at") @db.Timestamptz
+  status        String    @default("entered") @db.VarChar(10)
+
+  hospital       Hospital     @relation(fields: [hospitalId], references: [id])
+  order          ServiceOrder @relation(fields: [orderId], references: [id])
+  specimen       Specimen?    @relation(fields: [specimenId], references: [id])
+  patient        Patient      @relation(fields: [patientId], references: [id])
+  report         LabReport?   @relation(fields: [reportId], references: [id])
+  enteredByUser  User?        @relation("LabResultEnteredBy", fields: [enteredBy], references: [id])
+  verifiedByUser User?        @relation("LabResultVerifiedBy", fields: [verifiedBy], references: [id])
+
+  @@index([hospitalId, patientId, parameterCode, enteredAt(sort: Desc)], name: "idx_lab_results_cumulative")
+  @@index([hospitalId, orderId], name: "idx_lab_results_order")
+  @@map("lab_results")
+}
+
+// ─── 45. lab_reports ──────────────────────────────────────────────────────────
+model LabReport {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId        String    @map("hospital_id") @db.Uuid
+  reportNo          String    @map("report_no") @db.VarChar(25)
+  orderId           String    @map("order_id") @db.Uuid
+  patientId         String    @map("patient_id") @db.Uuid
+  encounterId       String    @map("encounter_id") @db.Uuid
+  version           Int       @default(1)
+  reportKind        String    @default("standard") @map("report_kind") @db.VarChar(15)
+  status            String    @default("draft") @db.VarChar(12)
+  testMasterVersion Int?      @map("test_master_version")
+  interpretation    String?   @db.Text
+  details           Json      @default("{}")
+  attachments       Json      @default("[]")
+  restricted        Boolean   @default(false)
+  autoReleased      Boolean   @default(false) @map("auto_released")
+  approvedBy        String?   @map("approved_by") @db.Uuid
+  approvedAt        DateTime? @map("approved_at") @db.Timestamptz
+  released          Json      @default("{}")
+  previousVersionId String?   @map("previous_version_id") @db.Uuid
+  amendReason       String?   @map("amend_reason") @db.Text
+  criticalCalls     Json      @default("[]") @map("critical_calls")
+  qcOverride        Json?     @map("qc_override")
+  printCount        Int       @default(0) @map("print_count")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital           Hospital     @relation(fields: [hospitalId], references: [id])
+  order              ServiceOrder @relation(fields: [orderId], references: [id])
+  patient            Patient      @relation(fields: [patientId], references: [id])
+  encounter          Encounter    @relation(fields: [encounterId], references: [id])
+  approvedByUser     User?        @relation("LabReportApprovedBy", fields: [approvedBy], references: [id])
+  previousVersion    LabReport?   @relation("LabReportVersions", fields: [previousVersionId], references: [id])
+  subsequentVersions LabReport[]  @relation("LabReportVersions")
+  labResults         LabResult[]
+
+  @@unique([hospitalId, reportNo, version])
+  @@index([hospitalId, orderId, version(sort: Desc)])
+  @@index([hospitalId, status])
+  @@map("lab_reports")
+}
+
+// ─── 46. qc_runs ──────────────────────────────────────────────────────────────
+model QcRun {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  department    String    @default("lab") @db.VarChar(12)
+  entryType     String    @map("entry_type") @db.VarChar(20)
+  analyserCode  String    @map("analyser_code") @db.VarChar(40)
+  testCode      String?   @map("test_code") @db.VarChar(40)
+  parameterCode String?   @map("parameter_code") @db.VarChar(40)
+  controlLevel  String?   @map("control_level") @db.VarChar(20)
+  controlLot    String?   @map("control_lot") @db.VarChar(40)
+  valueNum      Decimal?  @map("value_num") @db.Decimal(14, 4)
+  targetMean    Decimal?  @map("target_mean") @db.Decimal(14, 4)
+  targetSd      Decimal?  @map("target_sd") @db.Decimal(14, 4)
+  ruleResult    String?   @map("rule_result") @db.VarChar(10)
+  rulesBroken   String[]  @default([]) @map("rules_broken")
+  details       Json      @default("{}")
+  actionTaken   String?   @map("action_taken") @db.Text
+  runAt         DateTime  @default(now()) @map("run_at") @db.Timestamptz
+  runBy         String?   @map("run_by") @db.Uuid
+  acceptedBy    String?   @map("accepted_by") @db.Uuid
+  acceptedAt    DateTime? @map("accepted_at") @db.Timestamptz
+
+  hospital       Hospital @relation(fields: [hospitalId], references: [id])
+  runByUser      User?    @relation("QcRunRunBy", fields: [runBy], references: [id])
+  acceptedByUser User?    @relation("QcRunAcceptedBy", fields: [acceptedBy], references: [id])
+
+  @@index([hospitalId, analyserCode, runAt(sort: Desc)])
+  @@map("qc_runs")
+}
+
+// ─── 47. blood_donors ─────────────────────────────────────────────────────────
+model BloodDonor {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId String    @map("hospital_id") @db.Uuid
+  donorNo    String    @map("donor_no") @db.VarChar(20)
+  fullName   String    @map("full_name") @db.VarChar(150)
+  gender     String    @db.VarChar(10)
+  dob        DateTime? @db.Date
+  mobile     String?   @db.VarChar(15)
+  address    Json      @default("{}")
+  bloodGroup String?   @map("blood_group") @db.VarChar(5)
+  donorType  String    @map("donor_type") @db.VarChar(12)
+  deferral   Json?
+  donations  Json      @default("[]")
+  patientId  String?   @map("patient_id") @db.Uuid
+  status     String    @default("active") @db.VarChar(10)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital   Hospital    @relation(fields: [hospitalId], references: [id])
+  patient    Patient?    @relation(fields: [patientId], references: [id])
+  bloodUnits BloodUnit[]
+
+  @@unique([hospitalId, donorNo])
+  @@map("blood_donors")
+}
+
+// ─── 48. blood_units ──────────────────────────────────────────────────────────
+model BloodUnit {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String    @map("hospital_id") @db.Uuid
+  unitNo         String    @map("unit_no") @db.VarChar(30)
+  donorId        String?   @map("donor_id") @db.Uuid
+  donationNo     String?   @map("donation_no") @db.VarChar(30)
+  parentUnitId   String?   @map("parent_unit_id") @db.Uuid
+  externalSource Json?     @map("external_source")
+  component      String    @db.VarChar(15)
+  bloodGroup     String    @map("blood_group") @db.VarChar(5)
+  volumeMl       Int?      @map("volume_ml")
+  collectedAt    DateTime? @map("collected_at") @db.Timestamptz
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz
+  tests          Json      @default("{}")
+  status         String    @default("quarantine") @db.VarChar(14)
+  storage        Json?
+  issue          Json?
+  returnInfo     Json?     @map("return_info")
+  discardReason  String?   @map("discard_reason") @db.Text
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital   Hospital    @relation(fields: [hospitalId], references: [id])
+  donor      BloodDonor? @relation(fields: [donorId], references: [id])
+  parentUnit BloodUnit?  @relation("BloodUnitComponents", fields: [parentUnitId], references: [id])
+  childUnits BloodUnit[] @relation("BloodUnitComponents")
+
+  @@unique([hospitalId, unitNo])
+  @@index([hospitalId, status, bloodGroup, component, expiresAt])
+  @@map("blood_units")
+}
+
+// ─── 49. crossmatches ─────────────────────────────────────────────────────────
+model Crossmatch {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String    @map("hospital_id") @db.Uuid
+  crossmatchNo   String    @map("crossmatch_no") @db.VarChar(25)
+  orderId        String    @map("order_id") @db.Uuid
+  patientId      String    @map("patient_id") @db.Uuid
+  encounterId    String    @map("encounter_id") @db.Uuid
+  component      String    @db.VarChar(15)
+  unitsRequested Int       @map("units_requested")
+  urgency        String    @db.VarChar(10)
+  patientSamples String[]  @default([]) @map("patient_samples") @db.Uuid
+  patientGroup   String?   @map("patient_group") @db.VarChar(5)
+  tests          Json      @default("[]")
+  reservedUntil  DateTime? @map("reserved_until") @db.Timestamptz
+  issuedUnitIds  String[]  @default([]) @map("issued_unit_ids") @db.Uuid
+  emergencyIssue Json?     @map("emergency_issue")
+  reaction       Json?
+  status         String    @default("requested") @db.VarChar(15)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital  Hospital     @relation(fields: [hospitalId], references: [id])
+  order     ServiceOrder @relation(fields: [orderId], references: [id])
+  patient   Patient      @relation(fields: [patientId], references: [id])
+  encounter Encounter    @relation(fields: [encounterId], references: [id])
+
+  @@unique([hospitalId, crossmatchNo])
+  @@map("crossmatches")
+}
+
+// ─── 50. imaging_studies ──────────────────────────────────────────────────────
+model ImagingStudy {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String    @map("hospital_id") @db.Uuid
+  branchId       String?   @map("branch_id") @db.Uuid
+  accessionNo    String    @map("accession_no") @db.VarChar(25)
+  orderIds       String[]  @map("order_ids") @db.Uuid
+  patientId      String    @map("patient_id") @db.Uuid
+  encounterId    String    @map("encounter_id") @db.Uuid
+  procedureCode  String    @map("procedure_code") @db.VarChar(40)
+  procedureName  String    @map("procedure_name") @db.VarChar(200)
+  modality       String    @db.VarChar(15)
+  bodyPart       String?   @map("body_part") @db.VarChar(60)
+  side           String?   @db.VarChar(10)
+  roomId         String?   @map("room_id") @db.Uuid
+  machineCode    String?   @map("machine_code") @db.VarChar(40)
+  scheduledStart DateTime? @map("scheduled_start") @db.Timestamptz
+  scheduledEnd   DateTime? @map("scheduled_end") @db.Timestamptz
+  walkIn         Boolean   @default(false) @map("walk_in")
+  preparation    Json      @default("{}")
+  checkedInAt    DateTime? @map("checked_in_at") @db.Timestamptz
+  checkedInBy    String?   @map("checked_in_by") @db.Uuid
+  identityMethod String?   @map("identity_method") @db.VarChar(6)
+  weightKg       Decimal?  @map("weight_kg") @db.Decimal(6, 2)
+  safety         Json      @default("{}")
+  consents       Json      @default("[]")
+  protocol       String?   @db.VarChar(200)
+  protocolledBy  String?   @map("protocolled_by") @db.Uuid
+  technicianId   String?   @map("technician_id") @db.Uuid
+  startedAt      DateTime? @map("started_at") @db.Timestamptz
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz
+  contrast       Json?
+  sedationGiven  Json?     @map("sedation_given")
+  radiationDose  Json?     @map("radiation_dose")
+  repeats        Json      @default("[]")
+  images         Json      @default("{}")
+  portable       Json?
+  teleradiology  Json?
+  mediaIssues    Json      @default("[]") @map("media_issues")
+  status         String    @default("to_schedule") @db.VarChar(16)
+  cancelReason   String?   @map("cancel_reason") @db.Text
+  createdBy      String?   @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital       Hospital          @relation(fields: [hospitalId], references: [id])
+  branch         Location?         @relation("ImagingStudyBranch", fields: [branchId], references: [id])
+  room           Location?         @relation("ImagingStudyRoom", fields: [roomId], references: [id])
+  patient        Patient           @relation(fields: [patientId], references: [id])
+  encounter      Encounter         @relation(fields: [encounterId], references: [id])
+  checkedInUser  User?             @relation("ImagingStudyCheckedIn", fields: [checkedInBy], references: [id])
+  protocolUser   User?             @relation("ImagingStudyProtocol", fields: [protocolledBy], references: [id])
+  technicianUser User?             @relation("ImagingStudyTechnician", fields: [technicianId], references: [id])
+  reports        RadiologyReport[]
+  obstetricForm  ObstetricForm?
+
+  @@unique([hospitalId, accessionNo])
+  @@index([hospitalId, status, scheduledStart])
+  @@map("imaging_studies")
+}
+
+// ─── 51. radiology_reports ───────────────────────────────────────────────────
+model RadiologyReport {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId         String    @map("hospital_id") @db.Uuid
+  reportNo           String    @map("report_no") @db.VarChar(25)
+  studyId            String    @map("study_id") @db.Uuid
+  patientId          String    @map("patient_id") @db.Uuid
+  encounterId        String    @map("encounter_id") @db.Uuid
+  version            Int       @default(1)
+  status             String    @default("draft") @db.VarChar(12)
+  technique          String?   @db.Text
+  comparison         String?   @db.Text
+  comparisonStudyIds String[]  @default([]) @map("comparison_study_ids") @db.Uuid
+  findings           String?   @db.Text
+  impression         String    @default("") @db.Text
+  recommendations    String?   @db.Text
+  measurements       Json      @default("{}")
+  templateId         String?   @map("template_id") @db.Uuid
+  isCritical         Boolean   @default(false) @map("is_critical")
+  criticalCalls      Json      @default("[]") @map("critical_calls")
+  authorId           String?   @map("author_id") @db.Uuid
+  partnerAuthor      Json?     @map("partner_author")
+  signedBy           String?   @map("signed_by") @db.Uuid
+  signedAt           DateTime? @map("signed_at") @db.Timestamptz
+  addenda            Json      @default("[]")
+  previousVersionId  String?   @map("previous_version_id") @db.Uuid
+  amendReason        String?   @map("amend_reason") @db.Text
+  secondOpinion      Json?     @map("second_opinion")
+  released           Json      @default("{}")
+  printCount         Int       @default(0) @map("print_count")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital        Hospital          @relation(fields: [hospitalId], references: [id])
+  study           ImagingStudy      @relation(fields: [studyId], references: [id])
+  patient         Patient           @relation(fields: [patientId], references: [id])
+  encounter       Encounter         @relation(fields: [encounterId], references: [id])
+  template        Favourite?        @relation(fields: [templateId], references: [id])
+  author          User?             @relation("RadiologyReportAuthor", fields: [authorId], references: [id])
+  signedByUser    User?             @relation("RadiologyReportSignedBy", fields: [signedBy], references: [id])
+  previousVersion RadiologyReport?  @relation("ReportVersions", fields: [previousVersionId], references: [id])
+  nextVersions    RadiologyReport[] @relation("ReportVersions")
+
+  @@unique([hospitalId, reportNo, version])
+  @@index([hospitalId, studyId, version(sort: Desc)])
+  @@index([hospitalId, status])
+  @@map("radiology_reports")
+}
+
+// ─── 52. obstetric_forms ─────────────────────────────────────────────────────
+model ObstetricForm {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId         String    @map("hospital_id") @db.Uuid
+  registerNo         String    @map("register_no") @db.VarChar(25)
+  studyId            String    @unique @map("study_id") @db.Uuid
+  patientId          String    @map("patient_id") @db.Uuid
+  machineCode        String    @map("machine_code") @db.VarChar(40)
+  formData           Json      @map("form_data")
+  patientDeclaration Json?     @map("patient_declaration")
+  doctorDeclaration  Json?     @map("doctor_declaration")
+  status             String    @default("draft") @db.VarChar(10)
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz
+  completedBy        String?   @map("completed_by") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital      Hospital     @relation(fields: [hospitalId], references: [id])
+  study         ImagingStudy @relation(fields: [studyId], references: [id])
+  patient       Patient      @relation(fields: [patientId], references: [id])
+  completedUser User?        @relation("ObstetricFormCompletedBy", fields: [completedBy], references: [id])
+
+  @@unique([hospitalId, registerNo])
+  @@map("obstetric_forms")
+}
+
+// ─── 53. staff_dose_records ──────────────────────────────────────────────────
+model StaffDoseRecord {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId String   @map("hospital_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  badgeNo    String   @map("badge_no") @db.VarChar(30)
+  periodFrom DateTime @map("period_from") @db.Date
+  periodTo   DateTime @map("period_to") @db.Date
+  doseMsv    Decimal? @map("dose_msv") @db.Decimal(8, 3)
+  overLimit  Boolean  @default(false) @map("over_limit")
+  reportFile Json?    @map("report_file")
+  notes      String?  @db.Text
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  user     User     @relation("StaffDoseRecordUser", fields: [userId], references: [id])
+
+  @@unique([hospitalId, userId, periodFrom])
+  @@map("staff_dose_records")
+}
+
+// ─── 54. dispensations ────────────────────────────────────────────────────────
+model Dispensation {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String   @map("hospital_id") @db.Uuid
+  branchId        String?  @map("branch_id") @db.Uuid
+  dispenseNo      String   @map("dispense_no") @db.VarChar(25)
+  kind            String   @db.VarChar(15) // opd_rx, walkin, otc, staff, ipd_supply, stat, ward_indent, discharge
+  storeId         String   @map("store_id") @db.Uuid
+  patientId       String?  @map("patient_id") @db.Uuid
+  encounterId     String?  @map("encounter_id") @db.Uuid
+  customer        Json? // unregistered walk-in / OTC demographics
+  prescriptionNo  String?  @map("prescription_no") @db.VarChar(25)
+  stockDocumentId String?  @map("stock_document_id") @db.Uuid
+  lines           Json
+  billId          String?  @map("bill_id") @db.Uuid
+  chargesPosted   Boolean  @default(false) @map("charges_posted")
+  dispensedBy     String   @map("dispensed_by") @db.Uuid
+  witnessBy       String?  @map("witness_by") @db.Uuid
+  status          String   @default("completed") @db.VarChar(12) // draft, completed, partly, cancelled
+  cancelReason    String?  @map("cancel_reason") @db.Text
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital      Hospital       @relation(fields: [hospitalId], references: [id])
+  branch        Location?      @relation("DispensationBranch", fields: [branchId], references: [id])
+  store         Location       @relation("DispensationStore", fields: [storeId], references: [id])
+  patient       Patient?       @relation(fields: [patientId], references: [id])
+  encounter     Encounter?     @relation(fields: [encounterId], references: [id])
+  stockDocument StockDocument? @relation(fields: [stockDocumentId], references: [id])
+  bill          Bill?          @relation("DispensationBill", fields: [billId], references: [id])
+  dispensedUser User           @relation("DispensationDispensedBy", fields: [dispensedBy], references: [id])
+  witnessUser   User?          @relation("DispensationWitnessBy", fields: [witnessBy], references: [id])
+
+  billsOriginating Bill[] @relation("BillDispensation")
+
+  @@unique([hospitalId, dispenseNo])
+  @@index([hospitalId, patientId, createdAt])
+  @@map("dispensations")
+}
+
+// ─── 55. drug_recalls ─────────────────────────────────────────────────────────
+model DrugRecall {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId        String    @map("hospital_id") @db.Uuid
+  recallNo          String    @map("recall_no") @db.VarChar(20)
+  itemId            String    @map("item_id") @db.Uuid
+  batchNos          String[]  @map("batch_nos")
+  source            String    @db.VarChar(30) // manufacturer, regulator, internal
+  noticeFile        Json?     @map("notice_file")
+  reason            String    @db.Text
+  recalledAt        DateTime  @map("recalled_at") @db.Date
+  blockedBy         String    @map("blocked_by") @db.Uuid
+  quantityBlocked   Decimal   @default(0) @map("quantity_blocked") @db.Decimal(12, 2)
+  affected          Json      @default("[]")
+  doctorsInformedAt DateTime? @map("doctors_informed_at") @db.Timestamptz
+  status            String    @default("open") @db.VarChar(10) // open, closed
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital    Hospital @relation(fields: [hospitalId], references: [id])
+  item        Item     @relation(fields: [itemId], references: [id])
+  blockedUser User     @relation("DrugRecallBlockedBy", fields: [blockedBy], references: [id])
+
+  @@unique([hospitalId, recallNo])
+  @@index([hospitalId, itemId, status])
+  @@map("drug_recalls")
+}
+
+// ─── 56. payer_cases ──────────────────────────────────────────────────────────
+model PayerCase {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId         String    @map("hospital_id") @db.Uuid
+  branchId           String?   @map("branch_id") @db.Uuid
+  caseNo             String    @map("case_no") @db.VarChar(25)
+  caseType           String    @map("case_type") @db.VarChar(10) // insurance, scheme, corporate
+  encounterId        String    @map("encounter_id") @db.Uuid
+  patientId          String    @map("patient_id") @db.Uuid
+  payerPartyId       String    @map("payer_party_id") @db.Uuid
+  tpaPartyId         String?   @map("tpa_party_id") @db.Uuid
+  policy             Json      @default("{}")
+  eligibility        String?   @db.VarChar(12) // pending, eligible, not_eligible
+  package            Json?
+  estimateAmount     Decimal?  @map("estimate_amount") @db.Decimal(12, 2)
+  status             String    @default("new") @db.VarChar(22)
+  approvedInitial    Decimal?  @map("approved_initial") @db.Decimal(12, 2)
+  approvedCurrent    Decimal?  @map("approved_current") @db.Decimal(12, 2)
+  approvedFinal      Decimal?  @map("approved_final") @db.Decimal(12, 2)
+  conditions         Json      @default("{}")
+  deductions         Json      @default("[]")
+  events             Json      @default("[]")
+  claim              Json      @default("{}")
+  settlement         Json      @default("{}")
+  writeOffApprovalId String?   @map("write_off_approval_id") @db.Uuid
+  followups          Json      @default("[]")
+  nextActionAt       DateTime? @map("next_action_at") @db.Timestamptz
+  assignedTo         String?   @map("assigned_to") @db.Uuid
+  closedAt           DateTime? @map("closed_at") @db.Timestamptz
+  createdBy          String?   @map("created_by") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital         Hospital  @relation(fields: [hospitalId], references: [id])
+  branch           Location? @relation("PayerCaseBranch", fields: [branchId], references: [id])
+  encounter        Encounter @relation("PayerCaseEncounter", fields: [encounterId], references: [id])
+  patient          Patient   @relation("PayerCasePatient", fields: [patientId], references: [id])
+  payerParty       Party     @relation("PayerPartyCases", fields: [payerPartyId], references: [id])
+  tpaParty         Party?    @relation("TpaPartyCases", fields: [tpaPartyId], references: [id])
+  writeOffApproval Approval? @relation("PayerCaseWriteOffApproval", fields: [writeOffApprovalId], references: [id])
+  assignedUser     User?     @relation("PayerCaseAssignedUser", fields: [assignedTo], references: [id])
+
+  encountersOriginating Encounter[] @relation("EncounterPayerCase")
+  payments              Payment[]   @relation("PaymentPayerCase")
+
+  @@unique([hospitalId, caseNo])
+  @@index([hospitalId, caseType, status, nextActionAt])
+  @@map("payer_cases")
+}
+
+// ─── 57. payer_invoices ───────────────────────────────────────────────────────
+model PayerInvoice {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId   String    @map("hospital_id") @db.Uuid
+  invoiceNo    String    @map("invoice_no") @db.VarChar(25)
+  payerPartyId String    @map("payer_party_id") @db.Uuid
+  periodFrom   DateTime  @map("period_from") @db.Date
+  periodTo     DateTime  @map("period_to") @db.Date
+  billIds      String[]  @map("bill_ids") @db.Uuid
+  amount       Decimal   @db.Decimal(12, 2)
+  gst          Json      @default("{}")
+  total        Decimal   @db.Decimal(12, 2)
+  received     Decimal   @default(0) @db.Decimal(12, 2)
+  tdsReceived  Decimal   @default(0) @map("tds_received") @db.Decimal(12, 2)
+  balance      Decimal   @db.Decimal(12, 2)
+  sentAt       DateTime? @map("sent_at") @db.Timestamptz
+  status       String    @default("draft") @db.VarChar(12) // draft, sent, part_paid, paid, written_off, cancelled
+  file         Json?
+  createdBy    String?   @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital   Hospital @relation(fields: [hospitalId], references: [id])
+  payerParty Party    @relation("PayerInvoiceParty", fields: [payerPartyId], references: [id])
+
+  bills    Bill[]    @relation("BillPayerInvoice")
+  payments Payment[] @relation("PaymentPayerInvoice")
+
+  @@unique([hospitalId, invoiceNo])
+  @@index([hospitalId, payerPartyId, status])
+  @@map("payer_invoices")
+}
+
+// ─── 58. payments_out ─────────────────────────────────────────────────────────
+model PaymentOut {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId        String    @map("hospital_id") @db.Uuid
+  voucherNo         String    @map("voucher_no") @db.VarChar(25)
+  payeeType         String    @map("payee_type") @db.VarChar(30) // supplier, salary_batch, doctor, referral_partner, partner, patient_refund, statutory, other, employee_settlement, salary_advance
+  payeePartyId      String?   @map("payee_party_id") @db.Uuid
+  payeeUserId       String?   @map("payee_user_id") @db.Uuid
+  periodFrom        DateTime? @map("period_from") @db.Date
+  periodTo          DateTime? @map("period_to") @db.Date
+  statement         Json      @default("{}")
+  gross             Decimal   @db.Decimal(12, 2)
+  tdsSection        String?   @map("tds_section") @db.VarChar(10)
+  tdsAmount         Decimal   @default(0) @map("tds_amount") @db.Decimal(12, 2)
+  net               Decimal   @db.Decimal(12, 2)
+  mode              String?   @db.VarChar(15) // bank_transfer, cheque, cash, upi
+  bankAccountCode   String?   @map("bank_account_code") @db.VarChar(20)
+  reference         String?   @db.VarChar(60)
+  paidOn            DateTime? @map("paid_on") @db.Date
+  approvalId        String?   @map("approval_id") @db.Uuid
+  status            String    @default("draft") @db.VarChar(18) // draft, pending_approval, approved, paid, cancelled
+  cashLedgerEntryId String?   @map("cash_ledger_entry_id") @db.Uuid
+  payrollRunId      String?   @map("payroll_run_id") @db.Uuid
+  employeeId        String?   @map("employee_id") @db.Uuid
+  createdBy         String?   @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital          Hospital         @relation(fields: [hospitalId], references: [id])
+  payeeParty        Party?           @relation("PaymentOutPayeeParty", fields: [payeePartyId], references: [id])
+  payeeUser         User?            @relation("PaymentOutPayeeUser", fields: [payeeUserId], references: [id])
+  approval          Approval?        @relation("PaymentOutApproval", fields: [approvalId], references: [id])
+  cashLedgerEntry   CashLedgerEntry? @relation("PaymentOutCashEntry", fields: [cashLedgerEntryId], references: [id])
+  payrollRun        PayrollRun?      @relation("PaymentOutPayrollRun", fields: [payrollRunId], references: [id])
+  employee          Employee?        @relation("PaymentOutEmployee", fields: [employeeId], references: [id])
+  payrollRunsLinked PayrollRun[]     @relation("PayrollRunPaymentOut")
+  campExpenses      HealthCamp[]     @relation("CampExpensePaymentOut")
+
+  @@unique([hospitalId, voucherNo])
+  @@index([hospitalId, payeeType, status, paidOn])
+  @@map("payments_out")
+}
+
+// ─── 59. bank_items ───────────────────────────────────────────────────────────
+model BankItem {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String    @map("hospital_id") @db.Uuid
+  bankAccountCode String    @map("bank_account_code") @db.VarChar(20)
+  itemType        String    @map("item_type") @db.VarChar(20) // card_settlement, upi_settlement, cheque_received, cheque_issued, cash_deposit, statement_line, payer_transfer, other
+  txnDate         DateTime  @map("txn_date") @db.Date
+  valueDate       DateTime? @map("value_date") @db.Date
+  amount          Decimal   @db.Decimal(12, 2)
+  charges         Decimal   @default(0) @db.Decimal(12, 2)
+  reference       String?   @db.VarChar(80)
+  description     String?   @db.Text
+  expectedAmount  Decimal?  @map("expected_amount") @db.Decimal(12, 2)
+  status          String    @default("expected") @db.VarChar(12) // expected, deposited, matched, cleared, bounced, unmatched
+  links           Json      @default("[]")
+  importBatch     String?   @map("import_batch") @db.VarChar(30)
+  createdBy       String?   @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+
+  payments          Payment[]         @relation("PaymentBankItem")
+  cashLedgerEntries CashLedgerEntry[] @relation("CashEntryBankItem")
+
+  @@index([hospitalId, bankAccountCode, txnDate, status])
+  @@map("bank_items")
+}
+
+// ─── 60. account_closes ───────────────────────────────────────────────────────
+model AccountClose {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId String   @map("hospital_id") @db.Uuid
+  branchId   String?  @map("branch_id") @db.Uuid
+  month      DateTime @db.Date
+  checklist  Json
+  summary    Json     @default("{}")
+  closedBy   String   @map("closed_by") @db.Uuid
+  closedAt   DateTime @default(now()) @map("closed_at") @db.Timestamptz
+
+  hospital Hospital  @relation(fields: [hospitalId], references: [id])
+  branch   Location? @relation("AccountCloseBranch", fields: [branchId], references: [id])
+  user     User      @relation("AccountCloseClosedBy", fields: [closedBy], references: [id])
+
+  @@unique([hospitalId, branchId, month])
+  @@map("account_closes")
+}
+
+// ─── 61. employees ────────────────────────────────────────────────────────────
+model Employee {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId        String    @map("hospital_id") @db.Uuid
+  branchId          String?   @map("branch_id") @db.Uuid
+  employeeCode      String    @map("employee_code") @db.VarChar(20)
+  userId            String?   @unique @map("user_id") @db.Uuid
+  fullName          String    @map("full_name") @db.VarChar(150)
+  gender            String?   @db.VarChar(10)
+  dob               DateTime? @db.Date
+  mobile            String?   @db.VarChar(15)
+  email             String?   @db.VarChar(160)
+  personal          Json      @default("{}")
+  job               Json      @default("{}")
+  joiningDate       DateTime? @map("joining_date") @db.Date
+  statutoryEnc      String?   @map("statutory_enc") @db.Text
+  bankEnc           String?   @map("bank_enc") @db.Text
+  salary            Json      @default("[]")
+  advances          Json      @default("[]")
+  credentials       Json      @default("[]")
+  trainings         Json      @default("[]")
+  documents         Json      @default("[]")
+  leaveEntitlements Json      @default("{}") @map("leave_entitlements")
+  status            String    @default("active") @db.VarChar(10)
+  exit              Json      @default("{}")
+  history           Json      @default("[]")
+  createdBy         String?   @map("created_by") @db.Uuid
+  updatedBy         String?   @map("updated_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital       Hospital       @relation(fields: [hospitalId], references: [id])
+  branch         Location?      @relation("EmployeeBranch", fields: [branchId], references: [id])
+  user           User?          @relation("EmployeeUser", fields: [userId], references: [id])
+  dutyRosters    DutyRoster[]   @relation("DutyRosterEmployee")
+  leaveRequests  LeaveRequest[] @relation("LeaveRequestEmployee")
+  handoverLeaves LeaveRequest[] @relation("LeaveRequestHandover")
+  attendances    Attendance[]   @relation("AttendanceEmployee")
+  payslips       Payslip[]      @relation("PayslipEmployee")
+  candidates     Candidate[]    @relation("CandidateEmployee")
+  paymentsOut    PaymentOut[]   @relation("PaymentOutEmployee")
+  issuedDevices  Device[]       @relation("DeviceIssuedTo")
+
+  @@unique([hospitalId, employeeCode])
+  @@index([hospitalId, status])
+  @@index([hospitalId, branchId])
+  @@map("employees")
+}
+
+// ─── 62. job_openings ─────────────────────────────────────────────────────────
+model JobOpening {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId     String   @map("hospital_id") @db.Uuid
+  openingNo      String   @map("opening_no") @db.VarChar(20)
+  position       String   @db.VarChar(120)
+  roleCode       String?  @map("role_code") @db.VarChar(30)
+  departmentId   String?  @map("department_id") @db.Uuid
+  branchId       String?  @map("branch_id") @db.Uuid
+  posts          Int
+  employmentType String   @map("employment_type") @db.VarChar(15)
+  requirements   Json     @default("{}")
+  salaryRange    Json?    @map("salary_range")
+  status         String   @default("open") @db.VarChar(10)
+  requestedBy    String?  @map("requested_by") @db.Uuid
+  approvedBy     String?  @map("approved_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital   Hospital    @relation(fields: [hospitalId], references: [id])
+  department Department? @relation("JobOpeningDepartment", fields: [departmentId], references: [id])
+  branch     Location?   @relation("JobOpeningBranch", fields: [branchId], references: [id])
+  requester  User?       @relation("JobOpeningRequester", fields: [requestedBy], references: [id])
+  approver   User?       @relation("JobOpeningApprover", fields: [approvedBy], references: [id])
+  candidates Candidate[] @relation("JobOpeningCandidate")
+
+  @@unique([hospitalId, openingNo])
+  @@index([hospitalId, status])
+  @@map("job_openings")
+}
+
+// ─── 63. candidates ───────────────────────────────────────────────────────────
+model Candidate {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId String   @map("hospital_id") @db.Uuid
+  openingId  String   @map("opening_id") @db.Uuid
+  fullName   String   @map("full_name") @db.VarChar(150)
+  mobile     String?  @db.VarChar(15)
+  email      String?  @db.VarChar(160)
+  source     String?  @db.VarChar(15)
+  resume     Json?
+  details    Json     @default("{}")
+  stage      String   @default("applied") @db.VarChar(20)
+  interviews Json     @default("[]")
+  offer      Json?
+  employeeId String?  @map("employee_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital   @relation(fields: [hospitalId], references: [id])
+  opening  JobOpening @relation("JobOpeningCandidate", fields: [openingId], references: [id])
+  employee Employee?  @relation("CandidateEmployee", fields: [employeeId], references: [id])
+
+  @@index([hospitalId, openingId, stage])
+  @@map("candidates")
+}
+
+// ─── 64. leave_requests ───────────────────────────────────────────────────────
+model LeaveRequest {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String   @map("hospital_id") @db.Uuid
+  requestNo       String   @map("request_no") @db.VarChar(20)
+  employeeId      String   @map("employee_id") @db.Uuid
+  leaveType       String   @map("leave_type") @db.VarChar(20)
+  fromDate        DateTime @map("from_date") @db.Date
+  toDate          DateTime @map("to_date") @db.Date
+  halfDay         String?  @map("half_day") @db.VarChar(10)
+  days            Decimal  @db.Decimal(5, 1)
+  reason          String?  @db.Text
+  document        Json?
+  handoverTo      String?  @map("handover_to") @db.Uuid
+  status          String   @default("pending") @db.VarChar(12)
+  approvalChain   Json     @default("[]") @map("approval_chain")
+  rosterConflicts Json     @default("[]") @map("roster_conflicts")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital  @relation(fields: [hospitalId], references: [id])
+  employee Employee  @relation("LeaveRequestEmployee", fields: [employeeId], references: [id])
+  handover Employee? @relation("LeaveRequestHandover", fields: [handoverTo], references: [id])
+
+  @@unique([hospitalId, requestNo])
+  @@index([hospitalId, employeeId, fromDate])
+  @@map("leave_requests")
+}
+
+// ─── 65. attendance ───────────────────────────────────────────────────────────
+model Attendance {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String    @map("hospital_id") @db.Uuid
+  employeeId      String    @map("employee_id") @db.Uuid
+  workDate        DateTime  @map("work_date") @db.Date
+  rosterIds       String[]  @default([]) @map("roster_ids") @db.Uuid
+  punches         Json      @default("[]")
+  firstIn         DateTime? @map("first_in") @db.Timestamptz
+  lastOut         DateTime? @map("last_out") @db.Timestamptz
+  status          String    @db.VarChar(12)
+  lateMinutes     Int       @default(0) @map("late_minutes")
+  overtimeMinutes Int       @default(0) @map("overtime_minutes")
+  nightShift      Boolean   @default(false) @map("night_shift")
+  onCallCount     Int       @default(0) @map("on_call_count")
+  regularisation  Json?
+  locked          Boolean   @default(false)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  employee Employee @relation("AttendanceEmployee", fields: [employeeId], references: [id])
+
+  @@unique([hospitalId, employeeId, workDate])
+  @@index([hospitalId, workDate, status])
+  @@map("attendance")
+}
+
+// ─── 66. payroll_runs ─────────────────────────────────────────────────────────
+model PayrollRun {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId   String   @map("hospital_id") @db.Uuid
+  branchId     String?  @map("branch_id") @db.Uuid
+  month        DateTime @db.Date
+  runNo        Int      @default(1) @map("run_no")
+  status       String   @default("draft") @db.VarChar(20)
+  totals       Json     @default("{}")
+  approvals    Json     @default("[]")
+  rerunReason  String?  @map("rerun_reason") @db.Text
+  paymentOutId String?  @map("payment_out_id") @db.Uuid
+  createdBy    String?  @map("created_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital    Hospital     @relation(fields: [hospitalId], references: [id])
+  branch      Location?    @relation("PayrollRunBranch", fields: [branchId], references: [id])
+  paymentOut  PaymentOut?  @relation("PayrollRunPaymentOut", fields: [paymentOutId], references: [id])
+  payslips    Payslip[]    @relation("PayrollRunPayslips")
+  paymentsOut PaymentOut[] @relation("PaymentOutPayrollRun")
+
+  @@unique([hospitalId, branchId, month, runNo])
+  @@index([hospitalId, status])
+  @@map("payroll_runs")
+}
+
+// ─── 67. payslips ─────────────────────────────────────────────────────────────
+model Payslip {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId      String    @map("hospital_id") @db.Uuid
+  payrollRunId    String    @map("payroll_run_id") @db.Uuid
+  employeeId      String    @map("employee_id") @db.Uuid
+  daysInMonth     Decimal   @map("days_in_month") @db.Decimal(5, 1)
+  payableDays     Decimal   @map("payable_days") @db.Decimal(5, 1)
+  lopDays         Decimal   @default(0) @map("lop_days") @db.Decimal(5, 1)
+  earnings        Json
+  deductions      Json
+  employerContrib Json      @default("[]") @map("employer_contrib")
+  gross           Decimal   @db.Decimal(12, 2)
+  totalDeductions Decimal   @map("total_deductions") @db.Decimal(12, 2)
+  netPay          Decimal   @map("net_pay") @db.Decimal(12, 2)
+  ytd             Json      @default("{}")
+  bankSnapshotEnc String?   @map("bank_snapshot_enc") @db.Text
+  releasedAt      DateTime? @map("released_at") @db.Timestamptz
+  file            Json?
+
+  hospital   Hospital   @relation(fields: [hospitalId], references: [id])
+  payrollRun PayrollRun @relation("PayrollRunPayslips", fields: [payrollRunId], references: [id])
+  employee   Employee   @relation("PayslipEmployee", fields: [employeeId], references: [id])
+
+  @@unique([payrollRunId, employeeId])
+  @@index([hospitalId, employeeId])
+  @@map("payslips")
+}
+
+// =============================================================================
+// IT PORTAL MODELS (PART T3.2 - EXACTLY 3 NEW TABLES)
+// =============================================================================
+
+// ─── 68. devices ─────────────────────────────────────────────────────────────
+model Device {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  branchId      String?   @map("branch_id") @db.Uuid
+  assetTag      String    @map("asset_tag") @db.VarChar(30)
+  deviceType    String    @map("device_type") @db.VarChar(20)
+  make          String?   @db.VarChar(60)
+  model         String?   @db.VarChar(80)
+  serialNo      String?   @map("serial_no") @db.VarChar(80)
+  name          String    @db.VarChar(80)
+  locationId    String?   @map("location_id") @db.Uuid
+  issuedTo      String?   @map("issued_to") @db.Uuid
+  status        String    @default("working") @db.VarChar(10)
+  statusReason  String?   @map("status_reason") @db.Text
+  capabilities  Json      @default("{}")
+  interfaceCode String?   @map("interface_code") @db.VarChar(40)
+  warranty      Json      @default("{}")
+  purchaseDate  DateTime? @map("purchase_date") @db.Date
+  repairs       Json      @default("[]")
+  documents     Json      @default("[]")
+  history       Json      @default("[]")
+  createdBy     String?   @map("created_by") @db.Uuid
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital       Hospital  @relation(fields: [hospitalId], references: [id])
+  branch         Location? @relation("DeviceBranch", fields: [branchId], references: [id])
+  location       Location? @relation("DeviceLocation", fields: [locationId], references: [id])
+  issuedEmployee Employee? @relation("DeviceIssuedTo", fields: [issuedTo], references: [id])
+  linkedTasks    Task[]    @relation("DeviceTasks")
+
+  @@unique([hospitalId, assetTag])
+  @@index([hospitalId, locationId, deviceType, status])
+  @@index([hospitalId, issuedTo])
+  @@map("devices")
+}
+
+// ─── 69. integration_events ───────────────────────────────────────────────────
+model IntegrationEvent {
+  id          BigInt   @id @default(autoincrement())
+  hospitalId  String   @map("hospital_id") @db.Uuid
+  integration String   @db.VarChar(15)
+  sourceCode  String?  @map("source_code") @db.VarChar(60)
+  event       String   @db.VarChar(20)
+  ok          Boolean
+  errorCode   String?  @map("error_code") @db.VarChar(40)
+  errorText   String?  @map("error_text") @db.VarChar(300)
+  reference   String?  @db.VarChar(80)
+  retryable   Boolean  @default(false)
+  retryOfId   BigInt?  @map("retry_of_id")
+  counts      Json?
+  occurredAt  DateTime @default(now()) @map("occurred_at") @db.Timestamptz
+
+  hospital    Hospital           @relation(fields: [hospitalId], references: [id])
+  retryParent IntegrationEvent?  @relation("EventRetry", fields: [retryOfId], references: [id])
+  retries     IntegrationEvent[] @relation("EventRetry")
+
+  @@index([hospitalId, integration, sourceCode, occurredAt(sort: Desc)])
+  @@index([hospitalId, ok, occurredAt(sort: Desc)])
+  @@map("integration_events")
+}
+
+// ─── 70. downtime_events ─────────────────────────────────────────────────────
+model DowntimeEvent {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId       String    @map("hospital_id") @db.Uuid
+  branchId         String?   @map("branch_id") @db.Uuid
+  downtimeNo       String    @map("downtime_no") @db.VarChar(20)
+  kind             String    @db.VarChar(10)
+  reason           String    @db.VarChar(30)
+  description      String?   @db.Text
+  areaIds          String[]  @default([]) @map("area_ids") @db.Uuid
+  scheduledStart   DateTime? @map("scheduled_start") @db.Timestamptz
+  expectedEnd      DateTime? @map("expected_end") @db.Timestamptz
+  startedAt        DateTime? @map("started_at") @db.Timestamptz
+  endedAt          DateTime? @map("ended_at") @db.Timestamptz
+  backEntryUntil   DateTime? @map("back_entry_until") @db.Timestamptz
+  status           String    @default("scheduled") @db.VarChar(12)
+  declaredBy       String    @map("declared_by") @db.Uuid
+  endedBy          String?   @map("ended_by") @db.Uuid
+  timeline         Json      @default("[]")
+  summary          Json      @default("{}")
+  incidentId       String?   @map("incident_id") @db.Uuid
+  platformTicketId String?   @map("platform_ticket_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital       Hospital       @relation(fields: [hospitalId], references: [id])
+  branch         Location?      @relation("DowntimeBranch", fields: [branchId], references: [id])
+  declarer       User           @relation("DowntimeDeclarer", fields: [declaredBy], references: [id])
+  ender          User?          @relation("DowntimeEnder", fields: [endedBy], references: [id])
+  incident       Incident?      @relation("DowntimeIncident", fields: [incidentId], references: [id])
+  platformTicket SupportTicket? @relation("DowntimePlatformTicket", fields: [platformTicketId], references: [id])
+
+  @@unique([hospitalId, downtimeNo])
+  @@index([hospitalId, status, startedAt(sort: Desc)])
+  @@map("downtime_events")
+}
+
+// ─── 71. mod_shifts ──────────────────────────────────────────────────────────
+model ModShift {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId           String    @map("hospital_id") @db.Uuid
+  branchId             String?   @map("branch_id") @db.Uuid
+  shiftNo              String    @map("shift_no") @db.VarChar(25)
+  shiftDate            DateTime  @map("shift_date") @db.Date
+  shiftName            String    @map("shift_name") @db.VarChar(30)
+  modUserId            String    @map("mod_user_id") @db.Uuid
+  rosterId             String?   @map("roster_id") @db.Uuid
+  acting               Json?
+  startsAt             DateTime  @map("starts_at") @db.Timestamptz
+  endsAt               DateTime  @map("ends_at") @db.Timestamptz
+  startedAt            DateTime? @map("started_at") @db.Timestamptz
+  status               String    @default("open") @db.VarChar(15)
+  incomingHandoverId   String?   @map("incoming_handover_id") @db.Uuid
+  outgoingHandoverId   String?   @map("outgoing_handover_id") @db.Uuid
+  rounds               Json      @default("[]")
+  summary              Json      @default("{}")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital         Hospital   @relation(fields: [hospitalId], references: [id])
+  branch           Location?  @relation("ModShiftBranch", fields: [branchId], references: [id])
+  modUser          User       @relation("ModShiftUser", fields: [modUserId], references: [id])
+  roster           DutyRoster? @relation(fields: [rosterId], references: [id])
+  incomingHandover Handover?  @relation("IncomingHandover", fields: [incomingHandoverId], references: [id])
+  outgoingHandover Handover?  @relation("OutgoingHandover", fields: [outgoingHandoverId], references: [id])
+
+  logEntries ModLogEntry[]
+  alerts     Alert[]
+  incidents  Incident[]
+
+  @@unique([hospitalId, shiftNo])
+  @@index([hospitalId, branchId, startsAt(sort: Desc)])
+  @@map("mod_shifts")
+}
+
+// ─── 72. mod_log_entries ─────────────────────────────────────────────────────
+model ModLogEntry {
+  id           BigInt    @id @default(autoincrement())
+  hospitalId   String    @map("hospital_id") @db.Uuid
+  branchId     String?   @map("branch_id") @db.Uuid
+  modShiftId   String?   @map("mod_shift_id") @db.Uuid
+  entryType    String    @map("entry_type") @db.VarChar(20)
+  area         String?   @db.VarChar(60)
+  locationId   String?   @map("location_id") @db.Uuid
+  patientId    String?   @map("patient_id") @db.Uuid
+  encounterId  String?   @map("encounter_id") @db.Uuid
+  linkedType   String?   @map("linked_type") @db.VarChar(20)
+  linkedId     String?   @map("linked_id") @db.VarChar(60)
+  title        String    @db.VarChar(200)
+  description  String?   @db.Text
+  outcome      String?   @db.Text
+  details      Json      @default("{}")
+  startedAt    DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz
+  status       String    @default("done") @db.VarChar(10)
+  createdBy    String    @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital Hospital   @relation(fields: [hospitalId], references: [id])
+  branch   Location?  @relation("ModLogBranch", fields: [branchId], references: [id])
+  shift    ModShift?  @relation(fields: [modShiftId], references: [id])
+  location Location?  @relation("ModLogLocation", fields: [locationId], references: [id])
+  patient  Patient?   @relation(fields: [patientId], references: [id])
+  encounter Encounter? @relation(fields: [encounterId], references: [id])
+  creator  User       @relation("ModLogCreator", fields: [createdBy], references: [id])
+
+  @@index([hospitalId, modShiftId, startedAt])
+  @@index([hospitalId, entryType, status])
+  @@map("mod_log_entries")
+}
+
+// ─── 73. field_duty_sessions ──────────────────────────────────────────────────
+model FieldDutySession {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId  String    @map("hospital_id") @db.Uuid
+  branchId    String?   @map("branch_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  consent     Json
+  startedAt   DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  startGeo    Json?     @map("start_geo")
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz
+  endGeo      Json?     @map("end_geo")
+  endMode     String?   @map("end_mode") @db.VarChar(10)
+  status      String    @default("on_duty") @db.VarChar(10)
+  summary     Json      @default("{}")
+  lastPointAt DateTime? @map("last_point_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  hospital       Hospital        @relation(fields: [hospitalId], references: [id])
+  branch         Location?       @relation("FieldDutyBranch", fields: [branchId], references: [id])
+  user           User            @relation("FieldDutyUser", fields: [userId], references: [id])
+  locationPoints LocationPoint[]
+  visits         FieldVisit[]
+
+  @@index([hospitalId, startedAt(sort: Desc)])
+  @@index([hospitalId, userId, status])
+  @@map("field_duty_sessions")
+}
+
+// ─── 74. location_points ──────────────────────────────────────────────────────
+model LocationPoint {
+  id         BigInt   @id @default(autoincrement())
+  hospitalId String   @map("hospital_id") @db.Uuid
+  sessionId  String   @map("session_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  recordedAt DateTime @map("recorded_at") @db.Timestamptz
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz
+  lat        Decimal  @db.Decimal(9, 6)
+  lng        Decimal  @db.Decimal(9, 6)
+  accuracyM  Decimal? @map("accuracy_m") @db.Decimal(7, 1)
+  batteryPct Int?     @map("battery_pct") @db.SmallInt
+  isOutlier  Boolean  @default(false) @map("is_outlier")
+
+  hospital Hospital         @relation(fields: [hospitalId], references: [id])
+  session  FieldDutySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user     User             @relation("UserLocationPoints", fields: [userId], references: [id])
+
+  @@index([hospitalId, sessionId, recordedAt])
+  @@index([hospitalId, receivedAt])
+  @@map("location_points")
+}
+
+// ─── 75. field_visits ─────────────────────────────────────────────────────────
+model FieldVisit {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  visitNo       String    @map("visit_no") @db.VarChar(20)
+  userId        String    @map("user_id") @db.Uuid
+  sessionId     String?   @map("session_id") @db.Uuid
+  partnerId     String?   @map("partner_id") @db.Uuid
+  village       String?   @db.VarChar(80)
+  plannedDate   DateTime? @map("planned_date") @db.Date
+  planned       Boolean   @default(true)
+  purpose       String    @db.VarChar(20)
+  arrivedAt     DateTime? @map("arrived_at") @db.Timestamptz
+  leftAt        DateTime? @map("left_at") @db.Timestamptz
+  geo           Json?
+  photos        Json      @default("[]")
+  peopleMet     String?   @map("people_met") @db.Text
+  notes         String?   @db.Text
+  outcome       String?   @db.Text
+  nextVisitDate DateTime? @map("next_visit_date") @db.Date
+  status        String    @default("planned") @db.VarChar(20)
+  clientRef     String?   @map("client_ref") @db.VarChar(64)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital          @relation(fields: [hospitalId], references: [id])
+  user     User              @relation("FieldVisitUser", fields: [userId], references: [id])
+  session  FieldDutySession? @relation(fields: [sessionId], references: [id])
+  partner  Party?            @relation("PartnerFieldVisits", fields: [partnerId], references: [id])
+
+  @@unique([hospitalId, visitNo], name: "uq_field_visits_hospital_visit_no")
+  @@unique([hospitalId, userId, clientRef], name: "uq_field_visits_user_client_ref")
+  @@index([hospitalId, userId, plannedDate, status])
+  @@index([hospitalId, partnerId])
+  @@map("field_visits")
+}
+
+// ─── 76. health_camps ─────────────────────────────────────────────────────────
+model HealthCamp {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId          String    @map("hospital_id") @db.Uuid
+  campNo              String    @map("camp_no") @db.VarChar(20)
+  campCode            String    @map("camp_code") @db.VarChar(12)
+  name                String    @db.VarChar(150)
+  campType            String    @map("camp_type") @db.VarChar(20)
+  campDate            DateTime  @map("camp_date") @db.Date
+  venue               Json
+  organisedWith       Json      @default("{}") @map("organised_with")
+  team                Json      @default("[]")
+  services            Json      @default("[]")
+  targetParticipants Int?      @map("target_participants")
+  budget              Decimal?  @db.Decimal(12, 2)
+  approval            Json      @default("{}")
+  status              String    @default("planned") @db.VarChar(10)
+  participants        Json      @default("[]")
+  expenses            Json      @default("[]")
+  expensePaymentOutId String?   @map("expense_payment_out_id") @db.Uuid
+  report              Json      @default("{}")
+  cancelReason        String?   @map("cancel_reason") @db.Text
+  createdBy           String?   @map("created_by") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital          Hospital    @relation(fields: [hospitalId], references: [id])
+  expensePaymentOut PaymentOut? @relation("CampExpensePaymentOut", fields: [expensePaymentOutId], references: [id])
+
+  @@unique([hospitalId, campNo], name: "uq_health_camps_hospital_camp_no")
+  @@unique([hospitalId, campCode], name: "uq_health_camps_hospital_camp_code")
+  @@index([hospitalId, campDate, status])
+  @@map("health_camps")
+}
+
+// ─── 77. leads ────────────────────────────────────────────────────────────────
+model Lead {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId         String    @map("hospital_id") @db.Uuid
+  leadNo             String    @map("lead_no") @db.VarChar(20)
+  name               String    @db.VarChar(150)
+  mobile             String    @db.VarChar(15)
+  villageCity        String?   @map("village_city") @db.VarChar(80)
+  interest           String?   @db.VarChar(200)
+  source             String    @db.VarChar(15)
+  sourceRef          Json?     @map("source_ref")
+  consentMessages    Boolean   @default(false) @map("consent_messages")
+  assignedTo         String?   @map("assigned_to") @db.Uuid
+  status             String    @default("new") @db.VarChar(25)
+  followups          Json      @default("[]")
+  nextFollowupAt     DateTime? @map("next_followup_at") @db.Timestamptz
+  appointmentTaskId  String?   @map("appointment_task_id") @db.Uuid
+  matchedPatientId   String?   @map("matched_patient_id") @db.Uuid
+  matchedEncounterId String?   @map("matched_encounter_id") @db.Uuid
+  closeReason        String?   @map("close_reason") @db.Text
+  createdBy          String?   @map("created_by") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital         Hospital   @relation(fields: [hospitalId], references: [id])
+  assignee         User?      @relation("LeadAssignee", fields: [assignedTo], references: [id])
+  appointmentTask  Task?      @relation("LeadAppointmentTask", fields: [appointmentTaskId], references: [id])
+  matchedPatient   Patient?   @relation("LeadMatchedPatient", fields: [matchedPatientId], references: [id])
+  matchedEncounter Encounter? @relation("LeadMatchedEncounter", fields: [matchedEncounterId], references: [id])
+
+  @@unique([hospitalId, leadNo], name: "uq_leads_hospital_lead_no")
+  @@index([hospitalId, mobile])
+  @@index([hospitalId, status, nextFollowupAt])
+  @@map("leads")
+}
+
+// ─── 78. campaigns ────────────────────────────────────────────────────────────
+model Campaign {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId    String    @map("hospital_id") @db.Uuid
+  campaignNo    String    @map("campaign_no") @db.VarChar(20)
+  name          String    @db.VarChar(150)
+  purpose       String    @db.VarChar(20)
+  channel       String    @db.VarChar(10)
+  templateId    String    @map("template_id") @db.Uuid
+  audience      Json
+  audienceCount Int?      @map("audience_count")
+  recipients    String[]  @default([]) @db.Uuid
+  recipientRefs Json      @default("[]") @map("recipient_refs")
+  creditsNeeded Int?      @map("credits_needed")
+  scheduledAt   DateTime? @map("scheduled_at") @db.Timestamptz
+  approval      Json      @default("{}")
+  status        String    @default("draft") @db.VarChar(20)
+  results       Json      @default("{}")
+  createdBy     String?   @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  template Template @relation("CampaignTemplate", fields: [templateId], references: [id])
+
+  @@unique([hospitalId, campaignNo], name: "uq_campaigns_hospital_campaign_no")
+  @@index([hospitalId, status, scheduledAt])
+  @@map("campaigns")
+}
+
+// ─── 79. feedback ─────────────────────────────────────────────────────────────
+model Feedback {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId          String    @map("hospital_id") @db.Uuid
+  patientId           String    @map("patient_id") @db.Uuid
+  encounterId         String    @map("encounter_id") @db.Uuid
+  trigger             String    @db.VarChar(15)
+  channel             String    @db.VarChar(10)
+  requestedAt         DateTime  @default(now()) @map("requested_at") @db.Timestamptz
+  tokenHash           String?   @map("token_hash") @db.VarChar(64)
+  submittedAt         DateTime? @map("submitted_at") @db.Timestamptz
+  ratings             Json?
+  recommend           Boolean?
+  comments            String?   @db.Text
+  contactConsent      Boolean   @default(false) @map("contact_consent")
+  complaintIncidentId String?   @map("complaint_incident_id") @db.Uuid
+  testimonial         Json?
+  departmentId        String?   @map("department_id") @db.Uuid
+  wardId              String?   @map("ward_id") @db.Uuid
+  status              String    @default("requested") @db.VarChar(10)
+
+  hospital          Hospital    @relation(fields: [hospitalId], references: [id])
+  patient           Patient     @relation("PatientFeedback", fields: [patientId], references: [id])
+  encounter         Encounter   @relation("EncounterFeedback", fields: [encounterId], references: [id])
+  complaintIncident Incident?   @relation("FeedbackComplaintIncident", fields: [complaintIncidentId], references: [id])
+  department        Department? @relation("FeedbackDepartment", fields: [departmentId], references: [id])
+  ward              Location?   @relation("FeedbackWard", fields: [wardId], references: [id])
+
+  @@unique([encounterId, trigger], name: "uq_feedback_encounter_trigger")
+  @@index([hospitalId, submittedAt])
+  @@map("feedback")
+}

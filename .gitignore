@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-test/
+.env
+uploads/
+*.log
+coverage/
+.nyc_output/
+.DS_Store
+comprehensive_db_ids.json
+marketing_db_records.json
+marketing_verified_test_data.json
+real_db_records.json
